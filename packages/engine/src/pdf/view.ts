@@ -52,6 +52,8 @@ let opNamesCache: Record<number, string> | null = null;
 
 /** Upper bound on pixels per rendered page (24 Mpx ≈ A4 at 600 dpi). */
 export const MAX_RENDER_PIXELS = 24_000_000;
+/** Upper bound on either side of a rendered page, in pixels. */
+export const MAX_RENDER_SIDE = 16_384;
 
 export class PdfOpenError extends Error {
   constructor(
@@ -141,11 +143,20 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfView> {
       if (!Number.isFinite(unit.width) || !Number.isFinite(unit.height) || unit.width <= 0 || unit.height <= 0) {
         throw new Error(`Page ${n} has no drawable area`);
       }
-      // Hostile MediaBoxes can ask for gigapixel canvases; cap the render budget instead.
-      const scale = Math.min(requestedScale, Math.sqrt(MAX_RENDER_PIXELS / (unit.width * unit.height)));
+      if (!Number.isFinite(requestedScale) || requestedScale <= 0) throw new Error('Render scale must be positive');
+      // Hostile MediaBoxes can ask for gigapixel or extremely elongated canvases; cap both.
+      const scale = Math.min(
+        requestedScale,
+        Math.sqrt(MAX_RENDER_PIXELS / (unit.width * unit.height)),
+        MAX_RENDER_SIDE / unit.width,
+        MAX_RENDER_SIDE / unit.height,
+      );
       const viewport = page.getViewport({ scale });
       const width = Math.max(1, Math.ceil(viewport.width));
       const height = Math.max(1, Math.ceil(viewport.height));
+      if (width > MAX_RENDER_SIDE || height > MAX_RENDER_SIDE || width * height > MAX_RENDER_PIXELS) {
+        throw new Error(`Page ${n} exceeds the render budget`);
+      }
       const canvas = backend.createCanvas(width, height);
       const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
       ctx.fillStyle = '#ffffff';
