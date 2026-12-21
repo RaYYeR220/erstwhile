@@ -19,11 +19,11 @@ type Kind = 'ACCT' | 'IFSC' | 'PAN' | 'AADHAAR' | 'PHONE' | 'EMAIL' | 'UPI' | 'P
  * specific shapes go first so a phone number is not swallowed as an account number.
  */
 const PATTERNS: { kind: Kind; re: RegExp }[] = [
-  { kind: 'EMAIL', re: /[\w.+-]+@[\w-]+\.[\w.-]+/g },
-  { kind: 'UPI', re: /[\w.-]{2,}@[a-z]{2,}\b/gi },
+  { kind: 'EMAIL', re: /[\w.+-]{1,64}@[\w-]{1,63}\.[\w.-]{1,63}/g },
+  { kind: 'UPI', re: /[\w.-]{2,64}@[a-z]{2,32}\b/gi },
   { kind: 'IFSC', re: /\b[A-Z]{4}0[A-Z0-9]{6}\b/g },
   { kind: 'PAN', re: /\b[A-Z]{5}\d{4}[A-Z]\b/g },
-  { kind: 'AADHAAR', re: /(?<!\d)\d{4}[ -]\d{4}[ -]\d{4}(?!\d)/g },
+  { kind: 'AADHAAR', re: /(?<!\d)\d{4}[ -]?\d{4}[ -]?\d{4}(?!\d|[.,]\d)/g },
   { kind: 'PHONE', re: /(?<!\d|\d[.,])(?:\+?91[-\s]?)?[6-9]\d{9}(?!\d|[.,]\d)/g },
   { kind: 'ACCT', re: /(?<!\d|\d[.,])[Xx*]{0,12}\d{9,18}(?!\d|[.,]\d)/g },
   { kind: 'ACCT', re: /\b[Xx*]{4,}\d{3,6}\b/g },
@@ -56,7 +56,9 @@ export class Masker {
 
   /** Replaces every identifier found inside `s`, leaving the rest of the string as it was. */
   scrub(s: string): string {
-    let out = s;
+    // Every Unicode space (NBSP, thin, figure, zero-width…) becomes a plain space first,
+    // so separators cannot be used to slip an identifier past the patterns.
+    let out = s.replace(/[\s\u00a0\u1680\u2000-\u200b\u2028\u2029\u202f\u205f\u3000\ufeff]+/g, ' ');
     for (const { kind, re } of PATTERNS) {
       out = out.replace(re, (m) => (m.startsWith('[') ? m : this.placeholder(kind, m)));
     }

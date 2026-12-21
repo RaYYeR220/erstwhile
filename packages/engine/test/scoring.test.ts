@@ -45,3 +45,12 @@ describe('likelihood ratio', () => {
     expect(evaluate(r, cal).groups.find((g) => g.id === 'semantics')!.lr).toBe(1);
   });
 });
+
+import { fontFamily } from '../src/detectors/typography';
+describe('font family', () => {
+  it('strips subset, weight and style', () => {
+    expect(fontFamily('AAAAAA+NotoSans-Bold')).toBe(fontFamily('NotoSans-Regular'));
+    expect(fontFamily('Arial-BoldMT')).toBe(fontFamily('ArialMT'));
+    expect(fontFamily('Helvetica')).not.toBe(fontFamily('NotoSans'));
+  });
+});

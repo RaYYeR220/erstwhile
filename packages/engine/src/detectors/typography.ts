@@ -56,6 +56,15 @@ function minorityTag(runs: TextRun[]): TextRun | undefined {
   return rare ? runs.find((r) => r.subsetTag === rare) : undefined;
 }
 
+const WEIGHT_STYLE = /[-_,\s]?(?:(?:Semi|Demi|Extra|Ultra)?Bold|Medium|Black|Heavy|Light|Thin|Book|Italic|Oblique|Regular|Roman|MT|PS)+$/i;
+
+/** Font family without subset tag, weight or style suffix: "NotoSans-Bold" → "NotoSans". */
+export function fontFamily(name: string): string {
+  let n = name.replace(/^[A-Z]{6}\+/, '');
+  for (let i = 0; i < 4; i++) n = n.replace(WEIGHT_STYLE, '');
+  return n.toLowerCase();
+}
+
 function mode<T>(values: T[]): T | undefined {
   const counts = new Map<T, number>();
   for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
@@ -103,8 +112,13 @@ export const runOutliers: Detector = {
         for (const r of col) {
           const reasons: string[] = [];
           const rowMatesAll = runs.filter((o) => o !== r && Math.abs(o.baseline - r.baseline) < 0.4 * r.size);
-          // A whole row set in another weight (a bold totals line) is styling, not an inserted figure.
-          const rowStyled = rowMatesAll.length > 0 && rowMatesAll.every((o) => o.fontName === r.fontName);
+          // A whole row set in another weight of the same family (a bold totals line) is styling.
+          // A different family is still reported, even across a whole row.
+          const rowStyled =
+            !!font &&
+            fontFamily(r.fontName) === fontFamily(font) &&
+            rowMatesAll.length > 0 &&
+            rowMatesAll.every((o) => o.fontName === r.fontName);
           if (font && r.fontName !== font && !rowStyled) reasons.push(`font ${r.fontName} where the column uses ${font}`);
           if (size !== undefined && Math.abs(r.size - size) > 0.3) reasons.push(`size ${r.size.toFixed(2)} vs ${size}`);
           const rowMates = runs.filter((o) => o !== r && Math.abs(o.baseline - r.baseline) < 0.4 * r.size);

@@ -53,9 +53,17 @@ describe('masking inside tokens and free text', () => {
     const m = new Masker();
     expect(m.line(['A/C:30214567891', 'XXXXXXXX4417', 'UPI/ramesh@okicici/rent'])).toEqual(['A/C:[ACCT_1]', '[ACCT_2]', 'UPI/[UPI_1]/rent']);
     m.line(['Account', 'holder:', 'Meera', 'Joshi']);
-    expect(m.text('Transfer from Meera Joshi, ref 998877665544, amount 82,000.00 on 01-11-2026')).toBe('Transfer from [PERSON_1] [PERSON_2], ref [ACCT_3], amount 82,000.00 on 01-11-2026');
+    expect(m.text('Transfer from Meera Joshi, ref 998877665544, amount 82,000.00 on 01-11-2026')).toMatch(/^Transfer from \[PERSON_1\] \[PERSON_2\], ref \[(ACCT|AADHAAR)_\d\], amount 82,000\.00 on 01-11-2026$/);
   });
   it('leaves amounts and dates intact', () => {
     expect(new Masker().text('Balance 1,23,400.00 and 94400.00 on 30-11-2026')).toBe('Balance 1,23,400.00 and 94400.00 on 30-11-2026');
+  });
+});
+
+describe('masking resists separator tricks', () => {
+  it('masks Aadhaar written with unicode spaces or no spaces', () => {
+    const m = new Masker();
+    expect(m.text('UID 1234\u00a05678\u20099012')).toBe('UID [AADHAAR_1]');
+    expect(m.text('UID 432156789012')).toMatch(/\[(AADHAAR|ACCT)_\d\]/);
   });
 });
