@@ -102,7 +102,10 @@ export const runOutliers: Detector = {
         const size = mode(col.map((r) => Math.round(r.size * 10) / 10));
         for (const r of col) {
           const reasons: string[] = [];
-          if (font && r.fontName !== font) reasons.push(`font ${r.fontName} where the column uses ${font}`);
+          const rowMatesAll = runs.filter((o) => o !== r && Math.abs(o.baseline - r.baseline) < 0.4 * r.size);
+          // A whole row set in another weight (a bold totals line) is styling, not an inserted figure.
+          const rowStyled = rowMatesAll.length > 0 && rowMatesAll.every((o) => o.fontName === r.fontName);
+          if (font && r.fontName !== font && !rowStyled) reasons.push(`font ${r.fontName} where the column uses ${font}`);
           if (size !== undefined && Math.abs(r.size - size) > 0.3) reasons.push(`size ${r.size.toFixed(2)} vs ${size}`);
           const rowMates = runs.filter((o) => o !== r && Math.abs(o.baseline - r.baseline) < 0.4 * r.size);
           if (rowMates.length >= 2) {

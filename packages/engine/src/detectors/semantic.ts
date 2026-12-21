@@ -276,36 +276,43 @@ export const dateSanity: Detector = {
     const from = parseLedgerDate(got.ledger.period?.from ?? periodMatch?.[1]);
     const to = parseLedgerDate(got.ledger.period?.to ?? periodMatch?.[2]);
     const created = parsePdfDate((await infoAt(ctx.parsed, 0)).CreationDate);
+    const outside: LedgerRow[] = [];
+    const unordered: { row: LedgerRow; previous: Date }[] = [];
+    const afterCreation: LedgerRow[] = [];
     let prev: Date | null = null;
     for (const r of got.ledger.rows) {
       const d = parseLedgerDate(r.date);
       if (!d) continue;
-      const where = boxFor(got.layout, r.sourceRunIdx);
-      if (from && to && (d.getTime() < from.getTime() || d.getTime() > to.getTime())) {
-        findings.push({
-          title: `Transaction dated ${r.date} falls outside the statement period`,
-          detail: `The statement covers ${from.toISOString().slice(0, 10)} to ${to.toISOString().slice(0, 10)}, but “${r.description}” is dated ${r.date}.`,
-          ...where,
-          evidence: { date: r.date ?? null, periodFrom: from.toISOString().slice(0, 10), periodTo: to.toISOString().slice(0, 10) },
-        });
-      }
-      if (got.ledger.docType === 'bank-statement' && prev && d.getTime() < prev.getTime() - DAY / 2) {
-        findings.push({
-          title: `Rows out of date order at ${r.date}`,
-          detail: `“${r.description}” (${r.date}) is listed after a transaction dated ${prev.toISOString().slice(0, 10)}.`,
-          ...where,
-          evidence: { date: r.date ?? null, previous: prev.toISOString().slice(0, 10) },
-        });
-      }
-      if (created && d.getTime() > created.getTime() + DAY) {
-        findings.push({
-          title: `Transaction dated after the file was created`,
-          detail: `“${r.description}” is dated ${r.date}, after the document's own creation time ${created.toISOString().slice(0, 10)}.`,
-          ...where,
-          evidence: { date: r.date ?? null, created: created.toISOString() },
-        });
-      }
+      if (from && to && (d.getTime() < from.getTime() || d.getTime() > to.getTime())) outside.push(r);
+      if (got.ledger.docType === 'bank-statement' && prev && d.getTime() < prev.getTime() - DAY / 2) unordered.push({ row: r, previous: prev });
+      if (created && d.getTime() > created.getTime() + DAY) afterCreation.push(r);
       prev = d;
+    }
+    const list = (rows: LedgerRow[]) => rows.slice(0, 4).map((r) => `“${r.description}” (${r.date})`).join(', ') + (rows.length > 4 ? ` and ${rows.length - 4} more` : '');
+    if (outside.length && from && to) {
+      findings.push({
+        title: `${outside.length} transaction(s) fall outside the statement period`,
+        detail: `The statement covers ${from.toISOString().slice(0, 10)} to ${to.toISOString().slice(0, 10)}, but lists ${list(outside)}.`,
+        ...boxFor(got.layout, outside[0]!.sourceRunIdx),
+        evidence: { count: outside.length, firstDate: outside[0]!.date ?? null, periodFrom: from.toISOString().slice(0, 10), periodTo: to.toISOString().slice(0, 10) },
+      });
+    }
+    if (unordered.length) {
+      const u = unordered[0]!;
+      findings.push({
+        title: `Rows out of date order at ${u.row.date}`,
+        detail: `${unordered.length} row(s) are listed after a later-dated transaction, first “${u.row.description}” (${u.row.date}) after ${u.previous.toISOString().slice(0, 10)}.`,
+        ...boxFor(got.layout, u.row.sourceRunIdx),
+        evidence: { count: unordered.length, date: u.row.date ?? null, previous: u.previous.toISOString().slice(0, 10) },
+      });
+    }
+    if (afterCreation.length && created) {
+      findings.push({
+        title: `${afterCreation.length} transaction(s) dated after the file was created`,
+        detail: `The file records its own creation at ${created.toISOString().slice(0, 10)}, yet lists ${list(afterCreation)}.`,
+        ...boxFor(got.layout, afterCreation[0]!.sourceRunIdx),
+        evidence: { count: afterCreation.length, firstDate: afterCreation[0]!.date ?? null, created: created.toISOString() },
+      });
     }
     return result('D11_date_sanity', findings);
   },

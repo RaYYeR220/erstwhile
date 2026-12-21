@@ -13,14 +13,24 @@ export interface MaskResult<T> {
 
 type Kind = 'ACCT' | 'IFSC' | 'PAN' | 'AADHAAR' | 'PHONE' | 'EMAIL' | 'UPI' | 'PERSON';
 
+/**
+ * Searched anywhere inside a token or a sentence (not anchored), so an identifier glued to a
+ * label ("A/C:30214567891", "UPI/ramesh@okicici/…") is still found. Order matters: the most
+ * specific shapes go first so a phone number is not swallowed as an account number.
+ */
 const PATTERNS: { kind: Kind; re: RegExp }[] = [
-  { kind: 'EMAIL', re: /^[\w.+-]+@[\w-]+\.[\w.-]+$/ },
-  { kind: 'UPI', re: /^[\w.-]{2,}@[a-z]{2,}$/i },
-  { kind: 'IFSC', re: /^[A-Z]{4}0[A-Z0-9]{6}$/ },
-  { kind: 'PAN', re: /^[A-Z]{5}\d{4}[A-Z]$/ },
-  { kind: 'PHONE', re: /^(?:\+?91[-\s]?)?[6-9]\d{9}$/ },
-  { kind: 'ACCT', re: /^[Xx*]*\d{9,18}$/ },
+  { kind: 'EMAIL', re: /[\w.+-]+@[\w-]+\.[\w.-]+/g },
+  { kind: 'UPI', re: /[\w.-]{2,}@[a-z]{2,}\b/gi },
+  { kind: 'IFSC', re: /\b[A-Z]{4}0[A-Z0-9]{6}\b/g },
+  { kind: 'PAN', re: /\b[A-Z]{5}\d{4}[A-Z]\b/g },
+  { kind: 'AADHAAR', re: /(?<!\d)\d{4}[ -]\d{4}[ -]\d{4}(?!\d)/g },
+  { kind: 'PHONE', re: /(?<!\d|\d[.,])(?:\+?91[-\s]?)?[6-9]\d{9}(?!\d|[.,]\d)/g },
+  { kind: 'ACCT', re: /(?<!\d|\d[.,])[Xx*]{0,12}\d{9,18}(?!\d|[.,]\d)/g },
+  { kind: 'ACCT', re: /\b[Xx*]{4,}\d{3,6}\b/g },
 ];
+
+/** Any long digit run that survives the patterns is treated as an identifier: fail closed. */
+const RESIDUAL_ID = /(?<!\d|\d[.,])\d{9,}(?!\d|[.,]\d)/g;
 
 /** Labels after which the remaining capitalised words on a line are a person's name. */
 const NAME_LABEL = /^(name|mr\.?|mrs\.?|ms\.?|shri|smt\.?|customer|holder|employee|student|candidate|payee|beneficiary|father'?s|mother'?s|guardian)[:]?$/i;
@@ -42,10 +52,23 @@ export class Masker {
     return p;
   }
 
+  private learnedNames = new Set<string>();
+
+  /** Replaces every identifier found inside `s`, leaving the rest of the string as it was. */
+  scrub(s: string): string {
+    let out = s;
+    for (const { kind, re } of PATTERNS) {
+      out = out.replace(re, (m) => (m.startsWith('[') ? m : this.placeholder(kind, m)));
+    }
+    out = out.replace(RESIDUAL_ID, (m) => this.placeholder('ACCT', m));
+    for (const name of this.learnedNames) {
+      out = out.replace(new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'g'), () => this.placeholder('PERSON', name));
+    }
+    return out;
+  }
+
   token(t: string): string {
-    const core = t.replace(/^[(:,]+|[),:;.]+$/g, '');
-    for (const { kind, re } of PATTERNS) if (re.test(core)) return t.replace(core, this.placeholder(kind, core));
-    return t;
+    return this.scrub(t);
   }
 
   /** Masks one line of tokens, including Aadhaar groups split across tokens and labelled names. */
@@ -64,7 +87,10 @@ export class Masker {
         const w = out[j]!;
         if (NAME_STOP.test(w) || /\d/.test(w) || w.startsWith('[')) break;
         if (w === ':' || w === '-') continue;
-        if (/^[A-Z][A-Za-z.'-]*$/.test(w)) out[j] = this.placeholder('PERSON', w);
+        if (/^[A-Z][A-Za-z.'-]*$/.test(w)) {
+          this.learnedNames.add(w.replace(/[.,:;]+$/, ''));
+          out[j] = this.placeholder('PERSON', w.replace(/[.,:;]+$/, ''));
+        }
         else break;
       }
     }
@@ -73,11 +99,7 @@ export class Masker {
 
   /** Masks free text (finding titles and details) by its whitespace-separated words. */
   text(s: string): string {
-    return s
-      .split(/(\s+)/)
-      .map((part) => (/\s/.test(part) ? part : this.token(part)))
-      .join('')
-      .replace(/\b(\d{4})\s(\d{4})\s(\d{4})\b/g, (m) => this.placeholder('AADHAAR', m));
+    return this.scrub(s);
   }
 }
 

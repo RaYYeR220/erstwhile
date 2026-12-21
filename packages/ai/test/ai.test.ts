@@ -47,3 +47,15 @@ describe('provider', () => {
     await expect(p.complete({ messages: [{ role: 'user', content: 'hi' }] })).rejects.toThrow();
   });
 });
+
+describe('masking inside tokens and free text', () => {
+  it('finds identifiers glued to labels and masks learned names elsewhere', () => {
+    const m = new Masker();
+    expect(m.line(['A/C:30214567891', 'XXXXXXXX4417', 'UPI/ramesh@okicici/rent'])).toEqual(['A/C:[ACCT_1]', '[ACCT_2]', 'UPI/[UPI_1]/rent']);
+    m.line(['Account', 'holder:', 'Meera', 'Joshi']);
+    expect(m.text('Transfer from Meera Joshi, ref 998877665544, amount 82,000.00 on 01-11-2026')).toBe('Transfer from [PERSON_1] [PERSON_2], ref [ACCT_3], amount 82,000.00 on 01-11-2026');
+  });
+  it('leaves amounts and dates intact', () => {
+    expect(new Masker().text('Balance 1,23,400.00 and 94400.00 on 30-11-2026')).toBe('Balance 1,23,400.00 and 94400.00 on 30-11-2026');
+  });
+});
