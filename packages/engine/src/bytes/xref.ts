@@ -99,11 +99,15 @@ async function parseXrefTable(bytes: Uint8Array, src: string, offset: number): P
     const countTok = lx.readToken();
     if (!/^\d+$/.test(startTok) || !/^\d+$/.test(countTok)) throw new Error(`Malformed xref subsection at ${lx.pos}`);
     const first = Number(startTok);
-    const count = Number(countTok);
+    // Every entry occupies 20 bytes, so the remaining data bounds the count.
+    const count = Math.min(Number(countTok), Math.floor((src.length - lx.pos) / 18));
     for (let i = 0; i < count; i++) {
       const off = lx.readToken();
       const gen = lx.readToken();
       const flag = lx.readToken();
+      if (!/^\d+$/.test(off) || !/^\d+$/.test(gen) || (flag !== 'n' && flag !== 'f')) {
+        throw new Error(`Malformed xref entry at ${lx.pos}`);
+      }
       const num = first + i;
       if (flag === 'n') entries.push({ type: 'offset', num, gen: Number(gen), offset: Number(off) });
       else entries.push({ type: 'free', num, gen: Number(gen) });

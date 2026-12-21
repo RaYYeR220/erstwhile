@@ -17,6 +17,8 @@ export interface ResolvedObject {
  */
 export class ObjectTable {
   private cache = new Map<number, ResolvedObject | null>();
+  /** Object streams currently being decoded: guards against self-referential streams. */
+  private decoding = new Set<number>();
 
   constructor(
     readonly bytes: Uint8Array,
@@ -73,7 +75,14 @@ export class ObjectTable {
       if (obj.streamStart !== undefined) resolved.stream = { start: obj.streamStart, end: obj.streamEnd! };
       return resolved;
     }
-    const members = await this.objectStream(entry.stream);
+    if (entry.stream === num || this.decoding.has(entry.stream)) return null;
+    this.decoding.add(entry.stream);
+    let members: Map<number, PdfValue>;
+    try {
+      members = await this.objectStream(entry.stream);
+    } finally {
+      this.decoding.delete(entry.stream);
+    }
     const value = members.get(num);
     if (value === undefined) return null;
     return { num, value, isStream: false, inObjectStream: entry.stream };
@@ -81,7 +90,10 @@ export class ObjectTable {
 
   private objectStream(streamNum: number): Promise<Map<number, PdfValue>> {
     const entry = this.entries.get(streamNum);
-    const key = entry && entry.type === 'offset' ? entry.offset : -streamNum;
+    // An object stream must itself live at a byte offset; anything else (including a
+    // stream claimed to sit inside another object stream) is malformed or hostile.
+    if (!entry || entry.type !== 'offset') return Promise.resolve(new Map());
+    const key = entry.offset;
     let p = this.objStmCache.get(key);
     if (!p) {
       p = this.decodeObjectStream(streamNum);
@@ -97,14 +109,16 @@ export class ObjectTable {
     const data = await decodeStream(this.bytes, holder.value, holder.stream.start, holder.stream.end).catch(() => null);
     if (!data) return out;
     const text = toLatin1(data);
-    const n = numberOf(dictGet(holder.value, 'N')) ?? 0;
-    const first = numberOf(dictGet(holder.value, 'First')) ?? 0;
+    const first = Math.min(Math.max(0, numberOf(dictGet(holder.value, 'First')) ?? 0), text.length);
+    // Each header pair needs at least 4 characters ("1 0 "), which bounds N by the header length.
+    const n = Math.min(Math.max(0, numberOf(dictGet(holder.value, 'N')) ?? 0), Math.floor(first / 4));
     const lx = new Lexer(text, 0, first);
     const pairs: [number, number][] = [];
-    for (let i = 0; i < n; i++) {
-      const objNum = Number(lx.readToken());
-      const off = Number(lx.readToken());
-      if (Number.isFinite(objNum) && Number.isFinite(off)) pairs.push([objNum, off]);
+    for (let i = 0; i < n && lx.pos < first; i++) {
+      const objTok = lx.readToken();
+      const offTok = lx.readToken();
+      if (!/^\d+$/.test(objTok) || !/^\d+$/.test(offTok)) break;
+      pairs.push([Number(objTok), Number(offTok)]);
     }
     for (const [objNum, off] of pairs) {
       try {

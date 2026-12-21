@@ -1,29 +1,37 @@
 import { dictGet, isDict, numberOf, type PdfDict } from './lexer';
 
-/** zlib inflate using the platform DecompressionStream (browser + Node ≥ 18). */
-export async function inflate(data: Uint8Array): Promise<Uint8Array> {
-  const attempt = async (format: 'deflate' | 'deflate-raw') => {
-    const stream = new Blob([data as BlobPart]).stream().pipeThrough(new DecompressionStream(format));
-    return new Uint8Array(await new Response(stream).arrayBuffer());
-  };
-  try {
-    return await attempt('deflate');
-  } catch {
-    // Some producers emit truncated streams; salvage what inflates.
-    return salvageInflate(data);
+/** Hard ceiling for one decoded stream: anything larger is treated as a decompression bomb. */
+export const MAX_INFLATED_BYTES = 64 * 1024 * 1024;
+
+export class InflateLimitError extends Error {
+  constructor() {
+    super(`Decoded stream exceeds ${MAX_INFLATED_BYTES} bytes`);
   }
 }
 
-async function salvageInflate(data: Uint8Array): Promise<Uint8Array> {
+/**
+ * zlib inflate using the platform DecompressionStream (browser + Node ≥ 18).
+ * Reads chunk by chunk and aborts past MAX_INFLATED_BYTES. Truncated streams
+ * (common from some producers) return whatever inflated before the error.
+ */
+export async function inflate(data: Uint8Array, limit = MAX_INFLATED_BYTES): Promise<Uint8Array> {
   const ds = new DecompressionStream('deflate');
   const writer = ds.writable.getWriter();
   const reader = ds.readable.getReader();
   const chunks: Uint8Array[] = [];
+  let total = 0;
+  let overLimit = false;
   const pump = (async () => {
     try {
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
+        total += value.length;
+        if (total > limit) {
+          overLimit = true;
+          await reader.cancel().catch(() => undefined);
+          break;
+        }
         chunks.push(value);
       }
     } catch {
@@ -33,8 +41,8 @@ async function salvageInflate(data: Uint8Array): Promise<Uint8Array> {
   writer.write(data as BufferSource).catch(() => undefined);
   writer.close().catch(() => undefined);
   await pump;
-  const total = chunks.reduce((n, c) => n + c.length, 0);
-  const out = new Uint8Array(total);
+  if (overLimit) throw new InflateLimitError();
+  const out = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));
   let off = 0;
   for (const c of chunks) {
     out.set(c, off);
@@ -50,14 +58,23 @@ export function unpredict(data: Uint8Array, parms: PdfDict | undefined): Uint8Ar
   const colors = numberOf(dictGet(parms, 'Colors')) ?? 1;
   const bpc = numberOf(dictGet(parms, 'BitsPerComponent')) ?? 8;
   const columns = numberOf(dictGet(parms, 'Columns')) ?? 1;
+  if (
+    !Number.isInteger(colors) || colors < 1 || colors > 32 ||
+    ![1, 2, 4, 8, 16].includes(bpc) ||
+    !Number.isInteger(columns) || columns < 1
+  ) {
+    throw new Error('Invalid predictor parameters');
+  }
   const bpp = Math.max(1, Math.ceil((colors * bpc) / 8));
   const rowLen = Math.ceil((colors * bpc * columns) / 8);
+  if (rowLen > data.length + 1) throw new Error('Predictor row longer than the data');
   if (predictor === 2) {
     const out = data.slice();
     for (let r = 0; r * rowLen < out.length; r++) {
-      for (let i = bpp; i < rowLen; i++) {
+      const rowEnd = Math.min(rowLen, out.length - r * rowLen);
+      for (let i = bpp; i < rowEnd; i++) {
         const idx = r * rowLen + i;
-        if (idx < out.length) out[idx] = (out[idx]! + out[idx - bpp]!) & 0xff;
+        out[idx] = (out[idx]! + out[idx - bpp]!) & 0xff;
       }
     }
     return out;
