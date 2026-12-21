@@ -1,3 +1,13 @@
 export * from './types';
+export { analyze, DEFAULT_MAX_PAGES, type AnalyzeOptions } from './analyze';
 export { parsePdf, findRevisions, revisionPrefix, type ParsedPdf } from './bytes/revisions';
+export { infoAt, parsePdfDate, parseXmp } from './bytes/info';
+export { DETECTORS } from './detectors/index';
+export { buildLayout, type Layout, type LayoutLine, type LayoutToken } from './detectors/layout';
+export { checkArithmetic, heuristicLedger } from './detectors/semantic';
+export { DETECTOR_GROUPS, LR_CEILING, LR_FLOOR, bandFor, enfsiPhrase, evaluate, groupLikelihoodRatio } from './score/evaluate';
+export { openPdf, PdfOpenError, type PdfView, type PageView, type RenderedPage } from './pdf/view';
+export { pixelDiff, type PixelDiff } from './pdf/diff';
+export { setPdfjs } from './pdf/pdfjs';
 export { sha256Hex } from './util/hash';
+export { ENGINE_VERSION } from './version';

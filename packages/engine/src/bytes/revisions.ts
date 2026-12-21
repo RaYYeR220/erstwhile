@@ -19,6 +19,10 @@ export interface ParsedPdf {
   table(index: number): ObjectTable;
   /** The xref sections that revision `index` added on top of the previous one. */
   addedSections(index: number): XrefSection[];
+  /** Trailer dictionary in force at revision `index`. */
+  trailer(index: number): PdfDict | undefined;
+  /** Byte offset of the newest xref section of revision `index`. */
+  xrefOffset(index: number): number | undefined;
 }
 
 const STARTXREF_EOF = /startxref\s+(\d+)\s*%%EOF/g;
@@ -135,6 +139,8 @@ export async function parsePdf(bytes: Uint8Array): Promise<ParsedPdf> {
     revisions,
     table: (index) => tables[index]!,
     addedSections: (index) => added[index]!,
+    trailer: (index) => chains[index]?.[0]?.trailer,
+    xrefOffset: (index) => chains[index]?.[0]?.offset,
   };
 }
 
