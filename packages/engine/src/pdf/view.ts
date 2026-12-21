@@ -68,6 +68,8 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfView> {
     opNamesCache = Object.fromEntries(Object.entries(pdfjs.OPS).map(([k, v]) => [v as number, k]));
   }
   const opNames = opNamesCache;
+  // pdf.js 6 no longer compiles font glyphs with eval (the isEvalSupported switch was removed with
+  // that code path), so untrusted fonts never reach Function(). The version is pinned exactly.
   const task = pdfjs.getDocument({
       data: bytes.slice(),
       verbosity: 0,
