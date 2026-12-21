@@ -160,11 +160,61 @@ export function checkArithmetic(ledger: LedgerExtraction): Mismatch[] {
   return out;
 }
 
-async function ledgerFor(ctx: DetectorContext): Promise<{ ledger: LedgerExtraction; source: 'model' | 'layout'; layout: Layout } | null> {
+interface LedgerSources {
+  layout: Layout;
+  /** Ledger from the language model, with every value it could not ground on the page removed. */
+  model: LedgerExtraction | null;
+  /** Ledger read from table headers, independent of any model. */
+  heuristic: LedgerExtraction | null;
+  ungrounded: number;
+}
+
+/**
+ * Keeps only model-reported numbers that are actually printed in the runs the
+ * model cites. Text inside a questioned document can try to steer a model;
+ * grounding makes the model a reader of the page, never a source of numbers.
+ */
+export function groundLedger(ledger: LedgerExtraction, layout: Layout): { ledger: LedgerExtraction; ungrounded: number } {
+  let ungrounded = 0;
+  const printed = (idx: number[], value: number) =>
+    idx.some((i) => {
+      const r = layout.runs[i];
+      if (!r) return false;
+      const v = parseAmount(r.str);
+      return v !== null && Math.abs(Math.abs(v) - Math.abs(value)) < 0.011;
+    });
+  const rows = ledger.rows.map((r) => {
+    const out: LedgerRow = { ...r, sourceRunIdx: r.sourceRunIdx.filter((i) => Number.isInteger(i) && i >= 0 && i < layout.runs.length) };
+    for (const key of ['debit', 'credit', 'balance'] as const) {
+      const v = out[key];
+      if (v === undefined) continue;
+      if (!printed(out.sourceRunIdx, v)) {
+        delete out[key];
+        ungrounded++;
+      }
+    }
+    return out;
+  });
+  const totals = ledger.totals.filter((t) => {
+    const ok = printed(t.sourceRunIdx, t.value);
+    if (!ok) ungrounded++;
+    return ok;
+  });
+  return { ledger: { ...ledger, rows, totals }, ungrounded };
+}
+
+async function ledgerSources(ctx: DetectorContext): Promise<LedgerSources> {
   const layout = await buildLayout(ctx);
-  if (ctx.ledger) return { ledger: ctx.ledger, source: 'model', layout };
-  const h = heuristicLedger(layout);
-  return h ? { ledger: h, source: 'layout', layout } : null;
+  const heuristic = heuristicLedger(layout);
+  if (!ctx.ledger) return { layout, model: null, heuristic, ungrounded: 0 };
+  const g = groundLedger(ctx.ledger, layout);
+  return { layout, model: g.ledger, heuristic, ungrounded: g.ungrounded };
+}
+
+function primaryLedger(s: LedgerSources): { ledger: LedgerExtraction; source: 'model' | 'layout' } | null {
+  if (s.model && s.model.rows.length > 0) return { ledger: s.model, source: 'model' };
+  if (s.heuristic) return { ledger: s.heuristic, source: 'layout' };
+  return null;
 }
 
 function boxFor(layout: Layout, idx: number[]): { page?: number; bbox?: Box } {
@@ -177,14 +227,35 @@ function boxFor(layout: Layout, idx: number[]): { page?: number; bbox?: Box } {
 export const ledgerArithmetic: Detector = {
   id: 'D10_ledger_arithmetic',
   async run(ctx) {
-    const got = await ledgerFor(ctx);
-    if (!got) return result('D10_ledger_arithmetic', [], 'no-ledger');
-    const findings: DraftFinding[] = checkArithmetic(got.ledger).map((m) => ({
-      title: m.title,
-      detail: m.detail,
-      ...boxFor(got.layout, m.sourceRunIdx),
-      evidence: { expected: Number(m.expected.toFixed(2)), stated: Number(m.stated.toFixed(2)), ledgerSource: got.source, docType: got.ledger.docType },
-    }));
+    const s = await ledgerSources(ctx);
+    const readings = [
+      ...(s.model ? [{ ledger: s.model, source: 'model' as const }] : []),
+      ...(s.heuristic ? [{ ledger: s.heuristic, source: 'layout' as const }] : []),
+    ];
+    if (readings.length === 0) return result('D10_ledger_arithmetic', [], 'no-ledger');
+    // Both readings are checked; a break found by either counts, so a model that was
+    // talked out of seeing an inconsistency cannot hide one the table headers expose.
+    const seen = new Set<string>();
+    const findings: DraftFinding[] = [];
+    for (const { ledger, source } of readings) {
+      for (const m of checkArithmetic(ledger)) {
+        const key = `${m.stated.toFixed(2)}|${m.expected.toFixed(2)}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        findings.push({
+          title: m.title,
+          detail: m.detail,
+          ...boxFor(s.layout, m.sourceRunIdx),
+          evidence: {
+            expected: Number(m.expected.toFixed(2)),
+            stated: Number(m.stated.toFixed(2)),
+            ledgerSource: source,
+            docType: ledger.docType,
+            ungroundedModelValues: s.ungrounded,
+          },
+        });
+      }
+    }
     return result('D10_ledger_arithmetic', findings);
   },
 };
@@ -195,8 +266,10 @@ const DAY = 86_400_000;
 export const dateSanity: Detector = {
   id: 'D11_date_sanity',
   async run(ctx) {
-    const got = await ledgerFor(ctx);
-    if (!got) return result('D11_date_sanity', [], 'no-ledger');
+    const s = await ledgerSources(ctx);
+    const primary = primaryLedger(s);
+    if (!primary) return result('D11_date_sanity', [], 'no-ledger');
+    const got = { ...primary, layout: s.layout };
     const findings: DraftFinding[] = [];
     const text = got.layout.lines.map((l) => l.tokens.map((t) => t.str).join(' ')).join('\n');
     const periodMatch = PERIOD.exec(text);

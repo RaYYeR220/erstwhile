@@ -124,6 +124,8 @@ export interface Evaluation {
   favours: 'altered' | 'original' | 'neither';
   phrase: string;
   groups: { id: string; fired: boolean; lr: number }[];
+  /** Detectors that failed on this file. While any did, the evaluation never favours the original. */
+  incomplete: DetectorId[];
 }
 
 export interface LedgerRow {

@@ -2,7 +2,7 @@ import { infoAt } from '../bytes/info';
 import { dictGet, isDict, isName, isRef, numberOf, type PdfDict, type PdfValue } from '../bytes/lexer';
 import type { PageView } from '../pdf/view';
 import type { TextRun, UpdateKind } from '../types';
-import { result, type Detector, type DetectorContext, type DraftFinding } from './context';
+import { MAX_COMPARED_REVISIONS, result, type Detector, type DetectorContext, type DraftFinding } from './context';
 import { runBox, visibleRuns } from './visibility';
 
 const BENIGN_KINDS: ReadonlySet<UpdateKind> = new Set(['annotation', 'form-field', 'signature', 'metadata']);
@@ -82,7 +82,8 @@ export const revisionTextDiff: Detector = {
   id: 'D02_revision_text_diff',
   async run(ctx) {
     const findings: DraftFinding[] = [];
-    for (const rev of ctx.parsed.revisions.slice(1)) {
+    const compared = ctx.parsed.revisions.slice(1).slice(-MAX_COMPARED_REVISIONS);
+    for (const rev of compared) {
       if (rev.updateKinds.every((k) => BENIGN_KINDS.has(k))) continue;
       const prevView = await ctx.open(rev.index - 1);
       const curView = await ctx.open(rev.index);

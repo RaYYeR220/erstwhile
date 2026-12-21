@@ -12,6 +12,8 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@noble/ed25519": "^3.3.0",
+    "pdf-lib": "1.17.1",
     "pdfjs-dist": "6.5.438",
     "zod": "^4.6.7"
   },

@@ -35,16 +35,31 @@ export function result(id: DetectorId, findings: DraftFinding[], skipped?: strin
   return out;
 }
 
+/** Earlier revisions kept open at once; the final revision is always kept. */
+const OPEN_REVISION_SLOTS = 3;
+/** Most revisions an examination compares against each other (the newest ones). */
+export const MAX_COMPARED_REVISIONS = 24;
+
 export function createContext(bytes: Uint8Array, parsed: ParsedPdf, _maxPages: number, ledger?: LedgerExtraction): DetectorContext {
   const views = new Map<number, Promise<PdfView>>();
   const last = parsed.revisions.length - 1;
+  const release = (v: Promise<PdfView>) => v.then((x) => x.destroy()).catch(() => undefined);
   const open = (index: number): Promise<PdfView> => {
     let v = views.get(index);
-    if (!v) {
-      const rev = parsed.revisions[index];
-      if (!rev) throw new Error(`No revision ${index}`);
-      v = openPdf(index === last ? bytes : revisionPrefix(bytes, rev));
+    if (v) {
+      views.delete(index);
       views.set(index, v);
+      return v;
+    }
+    const rev = parsed.revisions[index];
+    if (!rev) throw new Error(`No revision ${index}`);
+    v = openPdf(index === last ? bytes : revisionPrefix(bytes, rev));
+    views.set(index, v);
+    const older = [...views.keys()].filter((k) => k !== last);
+    while (older.length > OPEN_REVISION_SLOTS) {
+      const evict = older.shift()!;
+      void release(views.get(evict)!);
+      views.delete(evict);
     }
     return v;
   };

@@ -29,7 +29,20 @@ async function reachable(table: ObjectTable, roots: PdfValue[]): Promise<Set<num
   return seen;
 }
 
-const TEXT_SHOWING = /\bBT\b[\s\S]*?(?:Tj|TJ|'|")[\s\S]*?\bET\b/;
+/** Linear scan for a BT … (Tj|TJ|'|") … ET block, without regex backtracking. */
+export function hasTextShowing(text: string): boolean {
+  let from = 0;
+  for (let guard = 0; guard < 100_000; guard++) {
+    const bt = text.indexOf('BT', from);
+    if (bt < 0) return false;
+    const et = text.indexOf('ET', bt + 2);
+    if (et < 0) return false;
+    const block = text.slice(bt + 2, et);
+    if (block.includes('Tj') || block.includes('TJ') || block.includes("'") || block.includes('"')) return true;
+    from = et + 2;
+  }
+  return false;
+}
 
 interface Orphan {
   num: number;
@@ -51,7 +64,7 @@ async function findOrphanContent(ctx: DetectorContext): Promise<Orphan[]> {
     const data = await table.streamBytes(num);
     if (!data || data.length > 4 * 1024 * 1024) continue;
     const text = toLatin1(data);
-    if (!TEXT_SHOWING.test(text)) continue;
+    if (!hasTextShowing(text)) continue;
     const fontKeys = [...new Set([...text.matchAll(/\/([^\s/<>[\]()]+)\s+[\d.]+\s+Tf/g)].map((m) => m[1]!))];
     out.push({ num, fontKeys });
   }
@@ -64,6 +77,7 @@ async function hostPage(ctx: DetectorContext, orphan: Orphan): Promise<{ num: nu
   const refs = await collectPageRefs(table);
   const root = await table.resolveDict(dictGet(ctx.parsed.trailer(ctx.last), 'Root'));
   const order = await pageOrder(table, dictGet(root, 'Pages'));
+  if (refs.pages.size > 2_000) return null;
   let best: { num: number; gen: number; dict: PdfDict; index: number; score: number } | null = null;
   for (const [num, dict] of refs.pages) {
     const resources = await table.resolveDict(dictGet(dict, 'Resources'));
@@ -75,16 +89,23 @@ async function hostPage(ctx: DetectorContext, orphan: Orphan): Promise<{ num: nu
   return best;
 }
 
-async function pageOrder(table: ObjectTable, node: PdfValue | undefined, depth = 0, out: number[] = []): Promise<number[]> {
-  if (depth > 32 || out.length > 10_000) return out;
-  if (isRef(node)) {
+/** Page objects in document order; each node is visited once and the walk has a fixed budget. */
+async function pageOrder(table: ObjectTable, root: PdfValue | undefined): Promise<number[]> {
+  const out: number[] = [];
+  const seen = new Set<number>();
+  const stack: { node: PdfValue; depth: number }[] = root === undefined ? [] : [{ node: root, depth: 0 }];
+  let budget = 50_000;
+  while (stack.length && budget-- > 0) {
+    const { node, depth } = stack.pop()!;
+    if (!isRef(node) || seen.has(node.num) || depth > 64) continue;
+    seen.add(node.num);
     const d = await table.resolveDict(node);
     if (isName(dictGet(d, 'Type'), 'Page')) {
       out.push(node.num);
-      return out;
+      continue;
     }
     const kids = await table.resolve(dictGet(d, 'Kids'));
-    for (const k of Array.isArray(kids) ? kids : []) await pageOrder(table, k, depth + 1, out);
+    if (Array.isArray(kids)) for (let i = kids.length - 1; i >= 0; i--) stack.push({ node: kids[i]!, depth: depth + 1 });
   }
   return out;
 }

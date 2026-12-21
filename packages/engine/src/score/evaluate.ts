@@ -79,6 +79,10 @@ export function evaluate(results: DetectorResult[], cal: Calibration): Evaluatio
     lr *= glr;
   }
   lr = Math.min(LR_CEILING, Math.max(LR_FLOOR, lr));
+  // A detector that crashed on attacker-controlled structure is not evidence of authenticity:
+  // with any failure the evaluation may still point to alteration, but never to the original.
+  const incomplete = results.filter((r) => r.skipped?.startsWith('error')).map((r) => r.detector);
+  if (incomplete.length > 0 && lr < 1) lr = 1;
   const { band, favours, phrase } = enfsiPhrase(lr);
-  return { lr, log10lr: Math.log10(lr), band, favours, phrase, groups };
+  return { lr, log10lr: Math.log10(lr), band, favours, phrase, groups, incomplete };
 }
