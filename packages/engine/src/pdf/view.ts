@@ -50,6 +50,9 @@ interface PdfjsPage {
 
 let opNamesCache: Record<number, string> | null = null;
 
+/** Upper bound on pixels per rendered page (24 Mpx ≈ A4 at 600 dpi). */
+export const MAX_RENDER_PIXELS = 24_000_000;
+
 export class PdfOpenError extends Error {
   constructor(
     readonly reason: 'encrypted' | 'unparseable',
@@ -130,11 +133,17 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfView> {
       }
       return p;
     },
-    async render(n, scale, backend) {
+    async render(n, requestedScale, backend) {
       const page = (await doc.getPage(n)) as unknown as PdfjsPage;
+      const unit = page.getViewport({ scale: 1 });
+      if (!Number.isFinite(unit.width) || !Number.isFinite(unit.height) || unit.width <= 0 || unit.height <= 0) {
+        throw new Error(`Page ${n} has no drawable area`);
+      }
+      // Hostile MediaBoxes can ask for gigapixel canvases; cap the render budget instead.
+      const scale = Math.min(requestedScale, Math.sqrt(MAX_RENDER_PIXELS / (unit.width * unit.height)));
       const viewport = page.getViewport({ scale });
-      const width = Math.ceil(viewport.width);
-      const height = Math.ceil(viewport.height);
+      const width = Math.max(1, Math.ceil(viewport.width));
+      const height = Math.max(1, Math.ceil(viewport.height));
       const canvas = backend.createCanvas(width, height);
       const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
       ctx.fillStyle = '#ffffff';
