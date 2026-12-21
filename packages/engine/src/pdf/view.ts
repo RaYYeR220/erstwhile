@@ -65,16 +65,16 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfView> {
     opNamesCache = Object.fromEntries(Object.entries(pdfjs.OPS).map(([k, v]) => [v as number, k]));
   }
   const opNames = opNamesCache;
-  let doc: Awaited<ReturnType<typeof pdfjs.getDocument>['promise']>;
-  try {
-    doc = await pdfjs.getDocument({
+  const task = pdfjs.getDocument({
       data: bytes.slice(),
       verbosity: 0,
       fontExtraProperties: true,
-      isEvalSupported: false,
       useSystemFonts: false,
       stopAtErrors: false,
-    }).promise;
+  });
+  let doc: Awaited<(typeof task)['promise']>;
+  try {
+    doc = await task.promise;
   } catch (err) {
     const name = (err as { name?: string }).name ?? '';
     if (name === 'PasswordException') throw new PdfOpenError('encrypted', 'Document is password-protected');
@@ -144,7 +144,7 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfView> {
       return { width, height, scale, view: page.view.slice(0, 4) as Box, data: img.data };
     },
     async destroy() {
-      await doc.destroy();
+      await task.destroy();
     },
   };
 }
