@@ -1,0 +1,25 @@
+{
+  "name": "@erstwhile/cli",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "erstwhile": "./bin/erstwhile.mjs"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@erstwhile/ai": "workspace:*",
+    "@erstwhile/engine": "workspace:*",
+    "@napi-rs/canvas": "^1.2.1",
+    "pdf-lib": "1.17.1",
+    "tsx": "^4"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
