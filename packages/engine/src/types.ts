@@ -42,6 +42,7 @@ export interface RevisionInfo {
   sha256: string;
 }
 
+/** One word-level token of drawn text, in PDF user space (origin bottom-left). */
 export interface TextRun {
   page: number;
   str: string;
@@ -49,7 +50,12 @@ export interface TextRun {
   y: number;
   w: number;
   h: number;
+  /** Baseline height in user space. */
+  baseline: number;
+  /** Effective glyph size in user-space units. */
   size: number;
+  /** pdf.js resource key for the font (stable within one page). */
+  fontKey: string;
   fontName: string;
   subsetTag: string | null;
   embedded: boolean;
