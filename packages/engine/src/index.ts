@@ -17,3 +17,5 @@ export { renderReportPdf, conclusionSentence } from './report/pdf';
 export { validateNarrative, splitSentences, type NarrativeCheck } from './report/validate';
 export { groundLedger } from './detectors/semantic';
 export { canonicalJson } from './util/canonical';
+export { diffRevisionText, type RevisionTextChange } from './revision-diff';
+export { verifyReportPdf, extractAttachedReport, ATTACHMENT_NAME, type ReportVerification } from './report/verify';

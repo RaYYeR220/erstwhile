@@ -33,7 +33,7 @@ const PATTERNS: { kind: Kind; re: RegExp }[] = [
 /** Any long digit run that survives the patterns is treated as an identifier: fail closed. */
 const RESIDUAL_ID = /(?<!\d|\d[.,])\d{9,}(?!\d|[.,]\d)/g;
 /** Any 4-4-4 digit grouping left over, whatever surrounds it. */
-const RESIDUAL_GROUPS = /\d{4}[ -]\d{4}[ -]\d{4}/g;
+const RESIDUAL_GROUPS = /\d{4}[ -]?\d{4}[ -]?\d{4}/g;
 
 /** Labels after which the remaining capitalised words on a line are a person's name. */
 const NAME_LABEL = /^(name|mr\.?|mrs\.?|ms\.?|shri|smt\.?|customer|holder|employee|student|candidate|payee|beneficiary|father'?s|mother'?s|guardian)[:]?$/i;

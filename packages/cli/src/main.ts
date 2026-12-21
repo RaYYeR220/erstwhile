@@ -16,6 +16,7 @@ import {
   signDigest,
   verifyChain,
   verifySeal,
+  verifyReportPdf,
   openPdf,
   type AnalysisResult,
   type Calibration,
@@ -155,36 +156,28 @@ async function cmdRevisions(file: string, opts: { out?: string }) {
   }
 }
 
-async function readReport(file: string): Promise<ReportDocument> {
-  const raw = await readFile(file);
-  if (file.toLowerCase().endsWith('.json')) return JSON.parse(raw.toString('utf8')) as ReportDocument;
-  const { PDFDocument, PDFName, PDFDict, PDFArray, decodePDFRawStream } = await import('pdf-lib');
-  const doc = await PDFDocument.load(raw, { updateMetadata: false });
-  const names = doc.catalog.lookup(PDFName.of('Names'), PDFDict);
-  const files = names.lookup(PDFName.of('EmbeddedFiles'), PDFDict).lookup(PDFName.of('Names'), PDFArray);
-  for (let i = 1; i < files.size(); i += 2) {
-    const spec = files.lookup(i, PDFDict);
-    const ef = spec.lookup(PDFName.of('EF'), PDFDict);
-    const stream = ef.lookup(PDFName.of('F')) as Parameters<typeof decodePDFRawStream>[0];
-    return JSON.parse(new TextDecoder().decode(decodePDFRawStream(stream).decode())) as ReportDocument;
-  }
-  throw new Error('No machine-readable report is attached to this PDF');
-}
-
 async function cmdVerify(file: string, opts: { evidence?: string; key?: string }) {
-  const report = await readReport(file);
-  const lines: string[] = [`Report ${report.reportId} · issued ${report.issuedAt}`];
-  let ok = true;
-  const chain = await verifyChain(report.custody);
-  lines.push(`custody chain: ${chain.ok ? `intact (${report.custody.length} entries)` : `BROKEN at entry ${chain.brokenAt}`}`);
-  ok &&= chain.ok;
+  const raw = new Uint8Array(await readFile(file));
   const key = opts.key ?? (process.env.ERSTWHILE_SIGNING_KEY ? await publicKeyFor(process.env.ERSTWHILE_SIGNING_KEY) : undefined);
-  if (report.seal && key) {
-    const seal = await verifySeal(report, key);
-    lines.push(`seal: ${seal.ok ? 'valid' : `INVALID (${seal.reason})`}`);
-    ok &&= seal.ok;
+  const lines: string[] = [];
+  let ok: boolean;
+  let report: ReportDocument;
+  if (file.toLowerCase().endsWith('.json')) {
+    report = JSON.parse(new TextDecoder().decode(raw)) as ReportDocument;
+    const chain = await verifyChain(report.custody ?? []);
+    const seal = !report.seal ? { ok: false, reason: 'unsealed' } : !key ? { ok: false, reason: 'no-public-key' } : await verifySeal(report, key);
+    lines.push(`Report ${report.reportId} · issued ${report.issuedAt}`);
+    lines.push(`custody chain: ${chain.ok ? `intact (${report.custody.length} entries)` : `BROKEN at entry ${chain.brokenAt}`}`);
+    lines.push(`seal: ${seal.ok ? 'valid' : `NOT VERIFIED (${seal.reason})`}`);
+    ok = chain.ok && seal.ok;
   } else {
-    lines.push(`seal: ${report.seal ? 'present, no public key given (--key)' : 'unsealed'}`);
+    const v = await verifyReportPdf(raw, key);
+    report = v.report;
+    lines.push(`Report ${report.reportId} · issued ${report.issuedAt}`);
+    lines.push(`custody chain: ${v.custody.ok ? `intact (${report.custody.length} entries)` : `BROKEN at entry ${v.custody.brokenAt}`}`);
+    lines.push(`seal: ${v.seal.ok ? 'valid' : `NOT VERIFIED (${v.seal.reason})`}`);
+    lines.push(`report file: ${v.revisions === 1 ? 'single revision' : `EDITED after issue (${v.revisions} revisions)`}, visible text ${v.rendering === 'match' ? 'matches the sealed report' : 'DIFFERS from the sealed report'}`);
+    ok = v.ok;
   }
   if (opts.evidence) {
     const h = await sha256Hex(new Uint8Array(await readFile(opts.evidence)));
@@ -192,6 +185,7 @@ async function cmdVerify(file: string, opts: { evidence?: string; key?: string }
     lines.push(`evidence: ${match ? 'matches the examined file' : `DIFFERENT file (sha256 ${h.slice(0, 16)}…)`}`);
     ok &&= match;
   }
+  lines.push(ok ? 'VERIFIED' : 'NOT VERIFIED');
   process.stdout.write(lines.join('\n') + '\n');
   process.exitCode = ok ? 0 : 1;
 }

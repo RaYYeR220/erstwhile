@@ -54,6 +54,8 @@ export interface ReportDocument {
   narrative: NarrativeBlock;
   limitations: string[];
   custody: CustodyEntry[];
+  /** Where anyone can check this report; part of the sealed content. */
+  verifyUrl: string | null;
   seal: ReportSeal | null;
 }
 
@@ -65,6 +67,7 @@ export interface BuildReportInput {
   custody?: CustodyEntry[];
   examiner?: { name?: string; organisation?: string };
   issuedAt?: Date;
+  verifyUrl?: string;
 }
 
 export async function buildReport(input: BuildReportInput): Promise<ReportDocument> {
@@ -96,6 +99,7 @@ export async function buildReport(input: BuildReportInput): Promise<ReportDocume
     narrative: input.narrative ?? { text: null, model: null, validated: false, attempts: 0, note: 'No narrative was requested.' },
     limitations: STANDARD_LIMITATIONS,
     custody: input.custody ?? [],
+    verifyUrl: input.verifyUrl ?? null,
     seal: null,
   };
 }

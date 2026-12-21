@@ -2,6 +2,7 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf
 import type { ReportDocument } from './model';
 
 const A4: [number, number] = [595.28, 841.89];
+const ATTACHMENT_FILE = 'erstwhile-report.json';
 const MARGIN = 56;
 const INK = rgb(0.09, 0.09, 0.1);
 const MUTED = rgb(0.42, 0.42, 0.45);
@@ -146,7 +147,7 @@ const sci = (lr: number) => {
 };
 
 /** Renders the examiner's report, with the Section 63 certificate annex, as a PDF. */
-export async function renderReportPdf(report: ReportDocument, opts: { verifyUrl?: string } = {}): Promise<Uint8Array> {
+export async function renderReportPdf(report: ReportDocument): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.setTitle(`Examination report ${report.reportId}`);
   doc.setProducer('Erstwhile');
@@ -257,13 +258,13 @@ export async function renderReportPdf(report: ReportDocument, opts: { verifyUrl?
     t.pair('Key ID', report.seal.keyId, true);
     t.pair('Digest', report.seal.digest, true);
     t.pair('Signature', report.seal.signature, true);
-    if (opts.verifyUrl) t.pair('Verify at', opts.verifyUrl);
+    if (report.verifyUrl) t.pair('Verify at', report.verifyUrl);
   } else {
     t.text('This report is not sealed.', { color: MUTED });
   }
 
   doc.setSubject(JSON.stringify({ reportId: report.reportId, digest: report.seal?.digest ?? null }));
-  doc.attach(new TextEncoder().encode(JSON.stringify(report)), 'erstwhile-report.json', {
+  doc.attach(new TextEncoder().encode(JSON.stringify(report)), ATTACHMENT_FILE, {
     mimeType: 'application/json',
     description: 'Machine-readable report (sealed JSON)',
     creationDate: new Date(report.issuedAt),

@@ -1,0 +1,27 @@
+{
+  "name": "@erstwhile/mcp",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "erstwhile-mcp": "./bin/erstwhile-mcp.mjs"
+  },
+  "exports": {
+    ".": "./src/server.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@erstwhile/engine": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "tsx": "^4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
