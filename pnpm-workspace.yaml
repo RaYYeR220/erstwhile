@@ -1,0 +1,9 @@
+packages:
+  - packages/*
+  - apps/*
+  - eval
+  - model
+onlyBuiltDependencies:
+  - "@napi-rs/canvas"
+  - esbuild
+  - sharp

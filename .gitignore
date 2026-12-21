@@ -1,0 +1,35 @@
+node_modules/
+.next/
+dist/
+out/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+.vercel/
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+.venv/
+# generated corpus (only the pinned sample is versioned)
+corpus/out/
+corpus/.cache/
+eval/.cache/
+model/.cache/
+model/checkpoints/
+# working / strategy material never ships
+BRIEF.md
+SHIP-STATE.md
+ALTERNATIVES.md
+submission*.md
+plans/
+.playwright-mcp/
+*-internal/
+*-backup*
+*.bundle
+ui-prototypes/
+mockups/
+design-ref/
+variants/
