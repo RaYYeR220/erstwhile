@@ -56,13 +56,26 @@ function minorityTag(runs: TextRun[]): TextRun | undefined {
   return rare ? runs.find((r) => r.subsetTag === rare) : undefined;
 }
 
-const WEIGHT_STYLE = /[-_,\s]?(?:(?:Semi|Demi|Extra|Ultra)?Bold|Medium|Black|Heavy|Light|Thin|Book|Italic|Oblique|Regular|Roman|MT|PS)+$/i;
+const WEIGHT_STYLE = new Set([
+  'bold', 'semibold', 'demibold', 'extrabold', 'ultrabold', 'medium', 'black', 'heavy', 'light', 'thin', 'book',
+  'italic', 'oblique', 'regular', 'roman', 'mt', 'ps', 'boldmt', 'boldit', 'bolditalic', 'italicmt', 'bolditalicmt',
+]);
 
-/** Font family without subset tag, weight or style suffix: "NotoSans-Bold" → "NotoSans". */
+/** Font family without subset tag, weight or style suffix: "NotoSans-Bold" → "notosans". */
 export function fontFamily(name: string): string {
-  let n = name.replace(/^[A-Z]{6}\+/, '');
-  for (let i = 0; i < 4; i++) n = n.replace(WEIGHT_STYLE, '');
-  return n.toLowerCase();
+  const base = name.slice(0, 128).replace(/^[A-Z]{6}\+/, '');
+  const parts = base.split(/[-_,\s]+/).filter(Boolean);
+  while (parts.length > 1 && WEIGHT_STYLE.has(parts[parts.length - 1]!.toLowerCase())) parts.pop();
+  // Suffixes glued without a separator ("ArialMT", "Arial-BoldMT") are trimmed once, from a fixed list.
+  let last = parts.pop() ?? '';
+  for (const suffix of ['BoldItalicMT', 'BoldMT', 'ItalicMT', 'MT', 'PS']) {
+    if (last.length > suffix.length && last.endsWith(suffix)) {
+      last = last.slice(0, -suffix.length);
+      break;
+    }
+  }
+  parts.push(last);
+  return parts.join('').toLowerCase();
 }
 
 function mode<T>(values: T[]): T | undefined {

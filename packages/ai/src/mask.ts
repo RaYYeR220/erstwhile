@@ -23,7 +23,8 @@ const PATTERNS: { kind: Kind; re: RegExp }[] = [
   { kind: 'UPI', re: /[\w.-]{2,64}@[a-z]{2,32}\b/gi },
   { kind: 'IFSC', re: /\b[A-Z]{4}0[A-Z0-9]{6}\b/g },
   { kind: 'PAN', re: /\b[A-Z]{5}\d{4}[A-Z]\b/g },
-  { kind: 'AADHAAR', re: /(?<!\d)\d{4}[ -]?\d{4}[ -]?\d{4}(?!\d|[.,]\d)/g },
+  { kind: 'AADHAAR', re: /(?<!\d)\d{4}[ -]\d{4}[ -]\d{4}(?!\d)/g },
+  { kind: 'AADHAAR', re: /(?<!\d|\d[.,])\d{12}(?!\d|[.,]\d)/g },
   { kind: 'PHONE', re: /(?<!\d|\d[.,])(?:\+?91[-\s]?)?[6-9]\d{9}(?!\d|[.,]\d)/g },
   { kind: 'ACCT', re: /(?<!\d|\d[.,])[Xx*]{0,12}\d{9,18}(?!\d|[.,]\d)/g },
   { kind: 'ACCT', re: /\b[Xx*]{4,}\d{3,6}\b/g },
@@ -31,6 +32,8 @@ const PATTERNS: { kind: Kind; re: RegExp }[] = [
 
 /** Any long digit run that survives the patterns is treated as an identifier: fail closed. */
 const RESIDUAL_ID = /(?<!\d|\d[.,])\d{9,}(?!\d|[.,]\d)/g;
+/** Any 4-4-4 digit grouping left over, whatever surrounds it. */
+const RESIDUAL_GROUPS = /\d{4}[ -]\d{4}[ -]\d{4}/g;
 
 /** Labels after which the remaining capitalised words on a line are a person's name. */
 const NAME_LABEL = /^(name|mr\.?|mrs\.?|ms\.?|shri|smt\.?|customer|holder|employee|student|candidate|payee|beneficiary|father'?s|mother'?s|guardian)[:]?$/i;
@@ -63,6 +66,7 @@ export class Masker {
       out = out.replace(re, (m) => (m.startsWith('[') ? m : this.placeholder(kind, m)));
     }
     out = out.replace(RESIDUAL_ID, (m) => this.placeholder('ACCT', m));
+    out = out.replace(RESIDUAL_GROUPS, (m) => this.placeholder('AADHAAR', m));
     for (const name of this.learnedNames) {
       out = out.replace(new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'g'), () => this.placeholder('PERSON', name));
     }
