@@ -64,6 +64,8 @@ export interface AnalyseOptions {
   /** Let a language model transcribe the ledger. Only masked text leaves the browser. */
   ai: boolean;
   onStep?: (step: 'reading' | 'extracting' | 'examining') => void;
+  /** With model assistance, receives the offline examination while the model is still reading. Not stored. */
+  onInterim?: (c: CaseRecord) => void;
 }
 
 /** Runs the engine locally; with AI enabled, first sends the masked text layer for ledger transcription. */
@@ -74,6 +76,12 @@ export async function analyseCase(c: CaseRecord, opts: AnalyseOptions): Promise<
   let ledger: LedgerExtraction | null = null;
   let maskMap: Record<string, string> | null = null;
   if (opts.ai) {
+    // the offline examination takes well under a second; show it while the model reads the ledger
+    if (opts.onInterim) {
+      opts.onStep?.('examining');
+      const offline = await analyze(bytes, { calibration: calibrationFor('layout'), renderBackend: domBackend });
+      opts.onInterim({ ...c, analysis: offline, ledger: null, aiAssisted: false, status: 'analysed', narrative: null, report: null, error: null });
+    }
     opts.onStep?.('reading');
     const layout = await layoutOf(bytes);
     const masker = new Masker();

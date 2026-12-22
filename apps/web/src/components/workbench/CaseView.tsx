@@ -13,7 +13,7 @@ import { Narrative } from './Narrative';
 import { PageViewer } from './PageViewer';
 import { Weighing } from './Weighing';
 
-const STEP_TEXT = { reading: 'Reading the text layer…', extracting: 'Model is transcribing the masked ledger…', examining: 'Running the twelve detectors…' };
+const STEP_TEXT = { reading: 'Reading the text layer…', extracting: 'Model is transcribing the masked ledger; the offline examination is shown meanwhile…', examining: 'Running the twelve detectors…' };
 
 export function CaseView({ initial, ai, onChange }: { initial: CaseRecord; ai: boolean; onChange: (c: CaseRecord) => void }) {
   const [c, setC] = useState(initial);
@@ -45,7 +45,7 @@ export function CaseView({ initial, ai, onChange }: { initial: CaseRecord; ai: b
   };
 
   useEffect(() => {
-    if (initial.status === 'new' && !busy) void run('examine', () => analyseCase(initial, { ai, onStep: (s) => setBusy(STEP_TEXT[s]) }));
+    if (initial.status === 'new' && !busy) void run('examine', () => analyseCase(initial, { ai, onStep: (s) => setBusy(STEP_TEXT[s]), onInterim: (x) => setC({ ...x }) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial.id]);
 
@@ -64,7 +64,7 @@ export function CaseView({ initial, ai, onChange }: { initial: CaseRecord; ai: b
           </p>
         </div>
         <div className="case-actions">
-          <button disabled={!!busy} onClick={() => run('examine', () => analyseCase(c, { ai, onStep: (s) => setBusy(STEP_TEXT[s]) }))}>Re-examine</button>
+          <button disabled={!!busy} onClick={() => run('examine', () => analyseCase(c, { ai, onStep: (s) => setBusy(STEP_TEXT[s]), onInterim: (x) => setC({ ...x }) }))}>Re-examine</button>
           <button disabled={!!busy || !a?.findings.length || !ai} onClick={() => run('Drafting the cited narrative…', () => narrateCase(c))} title={ai ? '' : 'Enable model assistance to draft a narrative'}>Draft narrative</button>
           <button disabled={!!busy || !a} onClick={() => run('Building the report…', () => buildCaseReport(c, {}), `${base}-report.pdf`)}>Download report</button>
           <button className="primary" disabled={!!busy || !c.report} onClick={() => run('Re-examining on the server to seal…', () => sealCase(c), `${base}-sealed-report.pdf`)}>Seal report</button>
