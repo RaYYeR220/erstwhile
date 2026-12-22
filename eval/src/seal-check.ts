@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { analyze, buildReport, calibrationFor, CustodyLog, verifySeal, renderReportPdf } from '@erstwhile/engine';
-const base = 'http://localhost:3517';
+const base = process.env.ERSTWHILE_BASE ?? 'http://localhost:3517';
 const bytes = new Uint8Array(await readFile('C:/Users/egori/Desktop/projects/slay-hacks-2026/design/facts/t1.pdf'));
 const calibration = calibrationFor('layout');
 const analysis = await analyze(bytes, { calibration });

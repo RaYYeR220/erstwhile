@@ -15,7 +15,14 @@ export function setPdfjs(mod: PdfjsModule, documentParams: Record<string, unknow
 
 export function getPdfjs(): Promise<PdfjsModule> {
   if (!modulePromise) {
-    modulePromise = import('pdfjs-dist/legacy/build/pdf.mjs') as unknown as Promise<PdfjsModule>;
+    // In Node the worker runs on the main thread. Importing it by name (rather than letting pdf.js
+    // load it from a relative path at run time) keeps it visible to bundlers and file tracing.
+    modulePromise = (async () => {
+      const [mod, worker] = await Promise.all([import('pdfjs-dist/legacy/build/pdf.mjs'), import('pdfjs-dist/legacy/build/pdf.worker.mjs')]);
+      const g = globalThis as { pdfjsWorker?: unknown };
+      g.pdfjsWorker ??= worker;
+      return mod as unknown as PdfjsModule;
+    })();
   }
   return modulePromise;
 }

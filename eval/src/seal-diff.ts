@@ -1,0 +1,16 @@
+import { readFile } from 'node:fs/promises';
+import { analyze, buildReport, calibrationFor, CustodyLog } from '@erstwhile/engine';
+const base = process.env.ERSTWHILE_BASE ?? 'http://localhost:3517';
+const bytes = new Uint8Array(await readFile(process.argv[2] ?? 'C:/Users/egori/Desktop/projects/slay-hacks-2026/design/facts/t1.pdf'));
+const calibration = calibrationFor('layout');
+const analysis = await analyze(bytes, { calibration });
+const log = new CustodyLog(analysis.file.sha256);
+await log.append({ actor: 'examiner', action: 'intake', detail: {} });
+const draft = await buildReport({ analysis, fileName: 't1.pdf', calibration, custody: log.entries });
+const fd = new FormData();
+fd.append('evidence', new Blob([bytes as BlobPart], { type: 'application/pdf' }), 't1.pdf');
+fd.append('report', JSON.stringify(draft));
+const r = await fetch(`${base}/api/v1/seal`, { method: 'POST', body: fd });
+const j = await r.json();
+console.log(r.status, j.error ?? 'sealed');
+if (j.details) console.log(JSON.stringify(j.details, null, 1).slice(0, 2500));
