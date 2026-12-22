@@ -19,3 +19,4 @@ export { groundLedger } from './detectors/semantic';
 export { canonicalJson } from './util/canonical';
 export { diffRevisionText, type RevisionTextChange } from './revision-diff';
 export { verifyReportPdf, extractAttachedReport, ATTACHMENT_NAME, type ReportVerification } from './report/verify';
+export { CALIBRATIONS, calibrationFor } from './calibration';

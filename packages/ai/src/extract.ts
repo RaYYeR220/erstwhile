@@ -95,6 +95,18 @@ export function toLedger(raw: RawLedger): LedgerExtraction {
 /** Asks the model to transcribe the ledger; the engine later keeps only values it can find printed on the page. */
 export async function extractLedger(lines: LayoutLine[], provider: Provider): Promise<{ ledger: LedgerExtraction; audit: CallAudit; truncated: boolean }> {
   const { text, truncated } = formatLines(lines);
+  return { ...(await extractFromText(text, provider)), truncated };
+}
+
+/** Maximum size of an already-formatted, masked text layer accepted for extraction. */
+export const MAX_EXTRACT_CHARS = 200_000;
+
+/**
+ * Extraction from a text layer that was formatted and masked on the examiner's
+ * machine (`formatLines`), so the server never sees the unmasked document.
+ */
+export async function extractFromText(text: string, provider: Provider): Promise<{ ledger: LedgerExtraction; audit: CallAudit }> {
+  if (text.length > MAX_EXTRACT_CHARS) throw new Error('Text layer too large');
   const res = await provider.complete({
     messages: [
       { role: 'system', content: EXTRACT_SYSTEM },
@@ -104,5 +116,5 @@ export async function extractLedger(lines: LayoutLine[], provider: Provider): Pr
     maxTokens: 12000,
   });
   const raw = JSON.parse(res.content) as RawLedger;
-  return { ledger: toLedger(raw), audit: res.audit, truncated };
+  return { ledger: toLedger(raw), audit: res.audit };
 }

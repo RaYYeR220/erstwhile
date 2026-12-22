@@ -82,13 +82,13 @@ function summarise(r: AnalysisResult, fileName: string): string {
 async function cmdAnalyze(file: string, opts: { json?: boolean; report?: string; ai?: string; calibration?: string; examiner?: string }) {
   const bytes = new Uint8Array(await readFile(file));
   const fileName = basename(file);
-  const calibration: Calibration | undefined = await loadCalibration(opts.calibration);
   const provider = providerFor(opts.ai ?? (process.env.ADAPTION_API_KEY ? 'adaption' : 'off'));
+  const calibration: Calibration = await loadCalibration(opts.calibration, provider ? 'model' : 'layout');
   const log = new CustodyLog(await sha256Hex(bytes));
   await log.append({ actor: 'erstwhile-cli', action: 'intake', detail: { fileName, bytes: String(bytes.length) } });
 
   const result = await analyze(bytes, {
-    ...(calibration ? { calibration } : {}),
+    calibration,
     ...(provider
       ? {
           onLayout: async (layout) => {

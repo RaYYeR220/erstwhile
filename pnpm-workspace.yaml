@@ -7,3 +7,4 @@ onlyBuiltDependencies:
   - "@napi-rs/canvas"
   - esbuild
   - sharp
+  - unrs-resolver
