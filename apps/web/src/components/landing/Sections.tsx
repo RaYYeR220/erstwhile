@@ -13,7 +13,7 @@ const GROUPS = [
 ];
 
 export function Sections() {
-  const L = site.layout as null | { test: { altered: number; original: number }; ours: { tpr: Rate; fpr: Rate }; metadataBaseline: { tpr: Rate; fpr: Rate }; vlmBaseline: { tpr: Rate; fpr: Rate }; originalsRecovered: Rate; byVariant: Record<string, { ours: Rate }> };
+  const L = site.layout as null | { test: { altered: number; original: number }; ours: { tpr: Rate; fpr: Rate }; metadataBaseline: { tpr: Rate; fpr: Rate }; vlmBaseline: { tpr: Rate; fpr: Rate }; originalsRecovered: Rate; arithmetic?: { reprinted: Rate; genuine: Rate }; byVariant: Record<string, { ours: Rate }> };
   const M = site.model as typeof L;
   return (
     <>
@@ -52,7 +52,7 @@ export function Sections() {
                 <tr><td>“Modified date or producer differs” (a viewer’s Properties dialog)</td><td>{frac(L.metadataBaseline.tpr)}</td><td>{frac(L.metadataBaseline.fpr)}</td></tr>
               </tbody>
             </table>
-            <p className="honest">What it cannot see: a document edited at its source and printed again to a fresh PDF has no edit history. Structure alone catches {frac(L.byVariant['T7']?.ours)} of those{M ? <>; with the ledger read by a model and re-added, {frac(M.byVariant['T7']?.ours)}</> : null}. <a href="/benchmark">Full benchmark</a></p>
+            <p className="honest">What it cannot see: a document edited at its source and printed again to a fresh PDF has no edit history. Structure alone flags {frac(L.byVariant['T7']?.ours)} of those{M?.arithmetic ? <>. With the ledger read by a model and re-added, the broken sum shows up in {frac(M.arithmetic.reprinted)}, with no false arithmetic finding on any genuine document; with nothing else in the file, the conclusion on those stays neutral rather than pointing to alteration</> : null}. <a href="/benchmark">Full benchmark</a></p>
           </div>
         </section>
       )}
