@@ -1,0 +1,14 @@
+import { readFile } from 'node:fs/promises';
+import { checkArithmetic, groundLedger, layoutOf, sha256Hex } from '@erstwhile/engine';
+import { cachedLedger } from './extract';
+import { CORPUS_DIR } from './corpus';
+const id = process.argv[2]!;
+const bytes = new Uint8Array(await readFile(CORPUS_DIR + id + '.pdf'));
+const raw = await cachedLedger(await sha256Hex(bytes));
+const layout = await layoutOf(bytes);
+const g = groundLedger(raw!, layout);
+console.log('ungrounded', g.ungrounded, 'rows', g.ledger.rows.length);
+for (const r of g.ledger.rows) console.log(' row', JSON.stringify({ d: r.description.slice(0, 30), dr: r.debit, cr: r.credit, bal: r.balance }));
+for (const t of g.ledger.totals) console.log(' total', t.label, t.value);
+for (const m of checkArithmetic(g.ledger)) console.log(' MISMATCH', m.title, '|', m.detail);
+if (process.argv[3]) for (const l of layout.lines.slice(-30)) console.log('  |', l.tokens.map((t) => t.str).join(' '));

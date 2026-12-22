@@ -173,10 +173,20 @@ const close = (a: number, b: number) => Math.abs(a - b) < 0.011;
 const fmt = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const findTotal = (totals: LedgerTotal[], re: RegExp) => totals.find((t) => re.test(t.label));
 
+/** Rows that are themselves totals or adjustments; they are never added up as line items. */
+const SUMMARY_ROW = /\b(gross|total|net\s*pay|net|sub\s*-?\s*total|grand|taxable|round\s*-?\s*off|closing|percentage|result|cgpa|sgpa|carried|brought)\b/i;
+
 export function checkArithmetic(ledger: LedgerExtraction): Mismatch[] {
   const out: Mismatch[] = [];
-  const { rows, totals } = ledger;
-  const sum = (pick: (r: LedgerRow) => number | undefined) => rows.reduce((s, r) => s + (pick(r) ?? 0), 0);
+  const { totals } = ledger;
+  const items = ledger.rows.filter((r) => !SUMMARY_ROW.test(r.description));
+  // A sum is only compared when at least two line items contributed to it; a partial or empty
+  // transcription says nothing about the document.
+  const sumOf = (pick: (r: LedgerRow) => number | undefined): { value: number; n: number } => {
+    const vals = items.map(pick).filter((v): v is number => v !== undefined);
+    return { value: vals.reduce((s, v) => s + v, 0), n: vals.length };
+  };
+  const rows = ledger.rows;
   if (ledger.docType === 'bank-statement') {
     let prev: LedgerRow | undefined;
     for (const r of rows) {
@@ -219,8 +229,8 @@ export function checkArithmetic(ledger: LedgerExtraction): Mismatch[] {
       [/total\s*debit|total\s*withdraw/i, (r: LedgerRow) => r.debit, 'debits'],
     ] as const) {
       const t = findTotal(totals, re);
-      const s = sum(pick);
-      if (t && !close(t.value, s)) out.push({ title: `Total ${what} do not add up`, detail: `The rows sum to ${fmt(s)}, but the total reads ${fmt(t.value)}.`, expected: s, stated: t.value, sourceRunIdx: t.sourceRunIdx });
+      const s = sumOf(pick);
+      if (t && s.n >= 2 && !close(t.value, s.value)) out.push({ title: `Total ${what} do not add up`, detail: `The rows sum to ${fmt(s.value)}, but the total reads ${fmt(t.value)}.`, expected: s.value, stated: t.value, sourceRunIdx: t.sourceRunIdx });
     }
     return out;
   }
@@ -228,17 +238,18 @@ export function checkArithmetic(ledger: LedgerExtraction): Mismatch[] {
     const gross = findTotal(totals, /gross|total\s*earning/i);
     const ded = findTotal(totals, /total\s*deduction/i);
     const net = findTotal(totals, /net/i);
-    const earnings = sum((r) => r.credit);
-    const deductions = sum((r) => r.debit);
-    if (gross && earnings > 0 && !close(gross.value, earnings)) out.push({ title: 'Gross pay does not equal the earnings listed', detail: `Earnings sum to ${fmt(earnings)}; gross reads ${fmt(gross.value)}.`, expected: earnings, stated: gross.value, sourceRunIdx: gross.sourceRunIdx });
-    if (ded && deductions > 0 && !close(ded.value, deductions)) out.push({ title: 'Total deductions do not equal the items listed', detail: `Deductions sum to ${fmt(deductions)}; the total reads ${fmt(ded.value)}.`, expected: deductions, stated: ded.value, sourceRunIdx: ded.sourceRunIdx });
+    const earnings = sumOf((r) => r.credit);
+    const deductions = sumOf((r) => r.debit);
+    if (gross && earnings.n >= 2 && !close(gross.value, earnings.value)) out.push({ title: 'Gross pay does not equal the earnings listed', detail: `Earnings sum to ${fmt(earnings.value)}; gross reads ${fmt(gross.value)}.`, expected: earnings.value, stated: gross.value, sourceRunIdx: gross.sourceRunIdx });
+    if (ded && deductions.n >= 2 && !close(ded.value, deductions.value)) out.push({ title: 'Total deductions do not equal the items listed', detail: `Deductions sum to ${fmt(deductions.value)}; the total reads ${fmt(ded.value)}.`, expected: deductions.value, stated: ded.value, sourceRunIdx: ded.sourceRunIdx });
     if (gross && ded && net && !close(gross.value - ded.value, net.value)) out.push({ title: 'Net pay is not gross minus deductions', detail: `${fmt(gross.value)} − ${fmt(ded.value)} = ${fmt(gross.value - ded.value)}, but net pay reads ${fmt(net.value)}.`, expected: gross.value - ded.value, stated: net.value, sourceRunIdx: net.sourceRunIdx });
     return out;
   }
   if (ledger.docType === 'marksheet') {
     const total = findTotal(totals, /total/i);
-    const marks = sum((r) => r.credit);
-    if (total && marks > 0 && !close(total.value, marks)) out.push({ title: 'Total marks do not equal the subject marks', detail: `Subject marks sum to ${fmt(marks)}; the total reads ${fmt(total.value)}.`, expected: marks, stated: total.value, sourceRunIdx: total.sourceRunIdx });
+    const markSum = sumOf((r) => r.credit);
+    const marks = markSum.value;
+    if (total && markSum.n >= 2 && !close(total.value, marks)) out.push({ title: 'Total marks do not equal the subject marks', detail: `Subject marks sum to ${fmt(marks)}; the total reads ${fmt(total.value)}.`, expected: marks, stated: total.value, sourceRunIdx: total.sourceRunIdx });
     const pct = findTotal(totals, /percent|%/i);
     const max = findTotal(totals, /max|out\s*of/i);
     if (pct && total && max && max.value > 0 && Math.abs((total.value / max.value) * 100 - pct.value) > 0.06) {
@@ -248,13 +259,16 @@ export function checkArithmetic(ledger: LedgerExtraction): Mismatch[] {
   }
   if (ledger.docType === 'invoice') {
     const subtotal = findTotal(totals, /sub\s*-?\s*total|taxable/i);
-    const lines = sum((r) => r.credit);
-    if (subtotal && lines > 0 && !close(subtotal.value, lines)) out.push({ title: 'Subtotal does not equal the line items', detail: `Line items sum to ${fmt(lines)}; the subtotal reads ${fmt(subtotal.value)}.`, expected: lines, stated: subtotal.value, sourceRunIdx: subtotal.sourceRunIdx });
-    const taxes = totals.filter((t) => /gst|tax|vat/i.test(t.label) && !/total/i.test(t.label));
-    const grand = totals.find((t) => /grand\s*total|total\s*(amount|payable|due)|^total$/i.test(t.label.trim()));
+    const lineSum = sumOf((r) => r.credit);
+    if (subtotal && lineSum.n >= 2 && !close(subtotal.value, lineSum.value)) out.push({ title: 'Subtotal does not equal the line items', detail: `Line items sum to ${fmt(lineSum.value)}; the subtotal reads ${fmt(subtotal.value)}.`, expected: lineSum.value, stated: subtotal.value, sourceRunIdx: subtotal.sourceRunIdx });
+    const taxes = totals.filter((t) => /gst|tax|vat|cess/i.test(t.label) && !/total|taxable/i.test(t.label));
+    const adjustments = totals.filter((t) => /round|freight|shipping|charge|packing/i.test(t.label));
+    const discounts = totals.filter((t) => /discount|rebate/i.test(t.label));
+    const grand = totals.find((t) => /grand\s*total|total\s*(amount|payable|due)|invoice\s*total|^total(\s*\(.*\))?$/i.test(t.label.trim()));
     if (subtotal && grand && taxes.length) {
-      const expected = subtotal.value + taxes.reduce((s, t) => s + t.value, 0);
-      if (!close(expected, grand.value)) out.push({ title: 'Invoice total is not subtotal plus tax', detail: `${fmt(subtotal.value)} + tax ${fmt(expected - subtotal.value)} = ${fmt(expected)}, but the total reads ${fmt(grand.value)}.`, expected, stated: grand.value, sourceRunIdx: grand.sourceRunIdx });
+      const expected =
+        subtotal.value + taxes.reduce((s, t) => s + t.value, 0) + adjustments.reduce((s, t) => s + t.value, 0) - discounts.reduce((s, t) => s + Math.abs(t.value), 0);
+      if (!close(expected, grand.value)) out.push({ title: 'Invoice total is not subtotal plus tax', detail: `${fmt(subtotal.value)} with tax, adjustments and discounts comes to ${fmt(expected)}, but the total reads ${fmt(grand.value)}.`, expected, stated: grand.value, sourceRunIdx: grand.sourceRunIdx });
     }
   }
   return out;

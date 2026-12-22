@@ -5,6 +5,7 @@ export { infoAt, parsePdfDate, parseXmp } from './bytes/info';
 export { DETECTORS } from './detectors/index';
 export { buildLayout, layoutOf, type Layout, type LayoutLine, type LayoutToken } from './detectors/layout';
 export { checkArithmetic, heuristicLedger } from './detectors/semantic';
+export { isNumericToken, parseAmount } from './detectors/context';
 export { DETECTOR_GROUPS, LR_CEILING, LR_FLOOR, bandFor, enfsiPhrase, evaluate, groupLikelihoodRatio } from './score/evaluate';
 export { openPdf, PdfOpenError, type PdfView, type PageView, type RenderedPage } from './pdf/view';
 export { pixelDiff, type PixelDiff } from './pdf/diff';

@@ -6,7 +6,7 @@ import { ADAPTION_EXTRACT_MODEL, ADAPTION_MODEL, adaptionProvider, extractFromTe
 import { CORPUS_DIR, loadLabels } from './corpus';
 
 /** Extracts a ledger for every corpus document with the hosted model and caches it by file hash. */
-export const CACHE = new URL('../.cache/ledgers/', import.meta.url);
+export const CACHE = new URL('../.cache/ledgers-v2/', import.meta.url);
 
 export async function cachedLedger(sha: string): Promise<LedgerExtraction | null> {
   try {
@@ -27,8 +27,9 @@ if (import.meta.url === `file:///${process.argv[1]!.replace(/\\/g, '/')}` || pro
   await mkdir(CACHE, { recursive: true });
   const provider = adaptionProvider(await apiKey(), ADAPTION_EXTRACT_MODEL, undefined, 120_000, 7);
   const fallback = adaptionProvider(await apiKey(), ADAPTION_MODEL, undefined, 150_000, 5);
-  const limit = Number(process.argv[2] ?? Infinity);
-  const labels = (await loadLabels()).slice(0, limit);
+  const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',');
+  const limit = Number(process.argv.find((a) => /^\d+$/.test(a)) ?? Infinity);
+  const labels = (await loadLabels()).filter((l) => !only || only.includes(l.id)).slice(0, limit);
   let done = 0, cached = 0, failed = 0, tokensMs = 0;
   const audits: CallAudit[] = [];
   const queue = [...labels];
