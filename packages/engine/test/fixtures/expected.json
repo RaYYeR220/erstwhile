@@ -1,0 +1,221 @@
+[
+  {
+    "file": "reportlab-genuine.pdf",
+    "label": "original",
+    "technique": "none",
+    "control": null,
+    "changes": [],
+    "eofMarkers": 1,
+    "bytes": 21488,
+    "note": "Genuine statement from ReportLab with embedded TrueType subsets."
+  },
+  {
+    "file": "chromium-genuine.pdf",
+    "label": "original",
+    "technique": "none",
+    "control": null,
+    "changes": [],
+    "eofMarkers": 1,
+    "bytes": 17883,
+    "note": "Same statement printed from HTML by headless Chromium (Skia/PDF)."
+  },
+  {
+    "file": "t1-content-incremental.pdf",
+    "label": "altered",
+    "technique": "T1",
+    "control": null,
+    "changes": [
+      {
+        "page": 1,
+        "field": "credit:row 6",
+        "original": "32,000.00",
+        "forged": "82,000.00"
+      }
+    ],
+    "eofMarkers": 2,
+    "bytes": 24458,
+    "note": "Amount re-set inside the page content stream, saved incrementally with an Acrobat producer."
+  },
+  {
+    "file": "t2-whiteout-incremental.pdf",
+    "label": "altered",
+    "technique": "T2",
+    "control": null,
+    "changes": [
+      {
+        "page": 1,
+        "field": "credit:row 6",
+        "original": "32,000.00",
+        "forged": "82,000.00"
+      }
+    ],
+    "eofMarkers": 2,
+    "bytes": 22621,
+    "note": "White box over the amount plus retyped value in the same font, appended as new content streams."
+  },
+  {
+    "file": "t3-whiteout-rewrite.pdf",
+    "label": "altered",
+    "technique": "T3",
+    "control": null,
+    "changes": [
+      {
+        "page": 1,
+        "field": "credit:row 6",
+        "original": "32,000.00",
+        "forged": "82,000.00"
+      }
+    ],
+    "eofMarkers": 1,
+    "bytes": 23692,
+    "note": "Same visual edit, full rewrite by an online editor; the superseded content stream is left as an orphan object."
+  },
+  {
+    "file": "t4-freetext.pdf",
+    "label": "altered",
+    "technique": "T4",
+    "control": null,
+    "changes": [
+      {
+        "page": 1,
+        "field": "credit:row 6",
+        "original": "32,000.00",
+        "forged": "82,000.00"
+      }
+    ],
+    "eofMarkers": 2,
+    "bytes": 23188,
+    "note": "Typewriter FreeText annotation with a background fill covering the amount."
+  },
+  {
+    "file": "t5-glyph-substitution.pdf",
+    "label": "altered",
+    "technique": "T5",
+    "control": null,
+    "changes": [
+      {
+        "page": 1,
+        "field": "credit:row 6",
+        "original": "32,000.00",
+        "forged": "82,000.00"
+      }
+    ],
+    "eofMarkers": 2,
+    "bytes": 24639,
+    "note": "Amount re-set in non-embedded Helvetica while the column uses embedded Noto Sans."
+  },
+  {
+    "file": "t6-after-signature.pdf",
+    "label": "altered",
+    "technique": "T6",
+    "control": null,
+    "changes": [
+      {
+        "page": 1,
+        "field": "credit:row 6",
+        "original": "32,000.00",
+        "forged": "82,000.00"
+      }
+    ],
+    "eofMarkers": 3,
+    "bytes": 32340,
+    "note": "Signed by the TEST issuer key, then edited in place in a later incremental update."
+  },
+  {
+    "file": "t7-reprint.pdf",
+    "label": "altered",
+    "technique": "T7",
+    "control": null,
+    "changes": [
+      {
+        "page": 1,
+        "field": "credit:row 6",
+        "original": "32,000.00",
+        "forged": "82,000.00"
+      }
+    ],
+    "eofMarkers": 1,
+    "bytes": 17886,
+    "note": "HTML source changed and printed again: a single clean revision; only arithmetic betrays it."
+  },
+  {
+    "file": "b1-formfill.pdf",
+    "label": "original",
+    "technique": "none",
+    "control": "B1",
+    "changes": [],
+    "eofMarkers": 2,
+    "bytes": 25226,
+    "note": "'Verified by' form field filled and saved incrementally."
+  },
+  {
+    "file": "b2-annotation.pdf",
+    "label": "original",
+    "technique": "none",
+    "control": "B2",
+    "changes": [],
+    "eofMarkers": 2,
+    "bytes": 23410,
+    "note": "Reviewer highlight and sticky note, saved incrementally."
+  },
+  {
+    "file": "b3-countersign.pdf",
+    "label": "original",
+    "technique": "none",
+    "control": "B3",
+    "changes": [],
+    "eofMarkers": 3,
+    "bytes": 37085,
+    "note": "Issuer signature followed by a countersignature; no content change."
+  },
+  {
+    "file": "qpdf-linearized.pdf",
+    "label": "original",
+    "technique": "none",
+    "control": "B4",
+    "changes": [],
+    "eofMarkers": 2,
+    "bytes": 21228,
+    "note": "Linearized by qpdf: two cross-reference sections but a single revision."
+  },
+  {
+    "file": "b5-metadata.pdf",
+    "label": "original",
+    "technique": "none",
+    "control": "B5",
+    "changes": [],
+    "eofMarkers": 2,
+    "bytes": 22159,
+    "note": "Only /Info Title and Keywords updated, incrementally."
+  },
+  {
+    "file": "b6-online-resave.pdf",
+    "label": "original",
+    "technique": "none",
+    "control": "B6",
+    "changes": [],
+    "eofMarkers": 1,
+    "bytes": 20667,
+    "note": "Full rewrite by an online tool (object streams, recompressed) with an online-editor producer; no content change."
+  },
+  {
+    "file": "encrypted.pdf",
+    "label": "original",
+    "technique": "none",
+    "control": null,
+    "changes": [],
+    "eofMarkers": 1,
+    "bytes": 22645,
+    "note": "Genuine statement encrypted with AES-256; user password 'erstwhile'."
+  },
+  {
+    "file": "long-60-pages.pdf",
+    "label": "original",
+    "technique": "none",
+    "control": null,
+    "changes": [],
+    "eofMarkers": 1,
+    "bytes": 296372,
+    "note": "Genuine 60-page statement for performance tests."
+  }
+]
