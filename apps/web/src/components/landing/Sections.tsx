@@ -97,15 +97,15 @@ export function Sections() {
           <div className="sec-h"><h2>The same engine, wherever documents arrive.</h2><p>A command line for case files, an HTTP API for intake pipelines, and an MCP server so an agent can check a document before it acts on one.</p></div>
           <div className="code3">
             <pre><span className="c"># command line</span>{'\n'}erstwhile analyze statement.pdf --report report.pdf{'\n'}erstwhile revisions statement.pdf --out revisions/{'\n'}erstwhile verify report.pdf --evidence statement.pdf</pre>
-            <pre><span className="c"># HTTP</span>{'\n'}curl -F file=@statement.pdf \{'\n'}  https://…/api/v1/analyze</pre>
-            <pre><span className="c"># MCP (Streamable HTTP)</span>{'\n'}{'{'} &quot;erstwhile&quot;: {'{'} &quot;url&quot;: &quot;https://…/api/mcp&quot; {'}'} {'}'}{'\n'}tools: analyze_pdf, recover_revisions,{'\n'}       verify_report</pre>
+            <pre><span className="c"># HTTP</span>{'\n'}curl -F file=@statement.pdf \{'\n'}  https://erstwhile-pdf.vercel.app/api/v1/analyze</pre>
+            <pre><span className="c"># MCP (Streamable HTTP)</span>{'\n'}{'{'} &quot;erstwhile&quot;: {'{'} &quot;url&quot;: &quot;https://erstwhile-pdf.vercel.app/api/mcp&quot; {'}'} {'}'}{'\n'}tools: analyze_pdf, recover_revisions,{'\n'}       verify_report</pre>
           </div>
         </div>
       </section>
 
       <footer className="lfoot">
         <span>Erstwhile · forensic workbench for questioned PDFs · engine {site.engineVersion}</span>
-        <span><a href="/app">Workbench</a> · <a href="/verify">Verify a report</a> · <a href="/benchmark">Benchmark</a> · <a href="https://github.com/RaYYeR220/erstwhile">Source</a></span>
+        <span><a href="/app">Workbench</a> · <a href="/verify">Verify a report</a> · <a href="/benchmark">Benchmark</a> · <a href="/docs">API</a> · <a href="https://github.com/RaYYeR220/erstwhile">Source</a></span>
       </footer>
     </>
   );
