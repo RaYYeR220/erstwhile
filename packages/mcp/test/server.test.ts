@@ -40,3 +40,13 @@ describe('MCP server', () => {
     expect(r.isError).toBe(true);
   });
 });
+
+import { readLocalPdf } from '../src/local';
+describe('local evidence reads', () => {
+  it('refuses non-PDF paths and files outside the evidence directory', async () => {
+    await expect(readLocalPdf('C:/Windows/win.ini')).rejects.toThrow(/\.pdf/);
+    const fixture = new URL('./fixtures/statement-edited.pdf', import.meta.url);
+    await expect(readLocalPdf(fixture.pathname.replace(/^\/(\w:)/, '$1'), 'C:/Windows')).rejects.toThrow(/outside/);
+    expect((await readLocalPdf(fixture.pathname.replace(/^\/(\w:)/, '$1'))).length).toBeGreaterThan(1000);
+  });
+});

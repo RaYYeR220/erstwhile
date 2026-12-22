@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import type { Calibration } from '@erstwhile/engine';
+import { readLocalPdf } from './local';
 import { createErstwhileServer } from './server';
 
 async function bundledCalibration(): Promise<Calibration | undefined> {
@@ -17,6 +18,6 @@ const calibration = await bundledCalibration();
 const server = createErstwhileServer({
   ...(calibration ? { calibration } : {}),
   ...(process.env.ERSTWHILE_PUBLIC_KEY ? { publicKey: process.env.ERSTWHILE_PUBLIC_KEY } : {}),
-  readFile: async (p) => new Uint8Array(await readFile(p)),
+  readFile: (p) => readLocalPdf(p),
 });
 await server.connect(new StdioServerTransport());

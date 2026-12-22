@@ -19,7 +19,11 @@ export interface ServerOptions {
   calibration?: Calibration;
   /** Public key that seals this deployment's reports, used by verify_report when none is given. */
   publicKey?: string;
-  /** Lets the stdio server read local files; the HTTP endpoint never does. */
+  /**
+   * Lets the stdio server read local files; the HTTP endpoint never does. The
+   * implementation must refuse anything that is not a regular .pdf file within
+   * the size cap (see `readLocalPdf`).
+   */
   readFile?: (path: string) => Promise<Uint8Array>;
 }
 
@@ -35,9 +39,7 @@ async function loadPdf(args: { pdf_base64?: string | undefined; path?: string | 
   }
   if (args.path) {
     if (!opts.readFile) throw new Error('This server does not read local files; send pdf_base64');
-    const bytes = await opts.readFile(args.path);
-    if (bytes.length > MAX_PDF_BYTES) throw new Error('PDF exceeds 25 MB');
-    return bytes;
+    return opts.readFile(args.path);
   }
   throw new Error('Provide pdf_base64 or path');
 }
