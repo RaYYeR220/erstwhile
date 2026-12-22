@@ -1,5 +1,5 @@
 {
-  "version": "corpus-layout-1",
+  "version": "corpus-model-1",
   "corpusSha256": "8f31a3f47477894ac87aef119f95a20f0fca9f3d310b213ccffe96fad910504d",
   "split": "calib",
   "groups": [
@@ -55,10 +55,10 @@
         "D10_ledger_arithmetic",
         "D11_date_sanity"
       ],
-      "tp": 11,
-      "fn": 12,
-      "fp": 2,
-      "tn": 33
+      "tp": 36,
+      "fn": 84,
+      "fp": 5,
+      "tn": 176
     }
   ]
 }

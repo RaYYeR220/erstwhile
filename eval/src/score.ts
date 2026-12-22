@@ -52,14 +52,14 @@ try {
   /* VLM baseline not run yet */
 }
 
-interface Scored { l: Label; ours: boolean; lr: number; band: string; recovered: boolean; meta: boolean; vlm: boolean | undefined }
+interface Scored { l: Label; ours: boolean; lr: number; band: string; recovered: boolean; meta: boolean; vlm: boolean | undefined; arithmetic: boolean }
 const scored: Scored[] = test.flatMap((l) => {
   const r = engine.get(l.id);
   if (!r) return [];
   const e = evaluate(results(r), calibration);
   const change = l.changes[0];
   const recovered = !!change && r.recovered.some((x) => norm(x.before) === norm(change.original) && norm(x.after) === norm(change.forged));
-  return [{ l, ours: e.favours === 'altered' && e.lr > 10, lr: e.lr, band: e.favours === 'altered' ? e.band : e.favours === 'original' ? `original:${e.band}` : 'none', recovered, meta: meta.get(l.id) ?? false, vlm: vlm.get(l.id) }];
+  return [{ l, ours: e.favours === 'altered' && e.lr > 10, lr: e.lr, band: e.favours === 'altered' ? e.band : e.favours === 'original' ? `original:${e.band}` : 'none', recovered, meta: meta.get(l.id) ?? false, vlm: vlm.get(l.id), arithmetic: !!r.fired.D10_ledger_arithmetic }];
 });
 
 const rate = (xs: Scored[], f: (s: Scored) => boolean | undefined) => {
@@ -86,6 +86,9 @@ const headline = {
   metadataBaseline: summarise((s) => s.meta),
   vlmBaseline: summarise((s) => s.vlm),
   originalsRecovered: rate(altered, (s) => s.recovered),
+  // what the ledger check sees on its own, before any weighing: breaks found in re-printed documents
+  // (no edit history at all) and arithmetic findings raised on genuine documents
+  arithmetic: { reprinted: rate(altered.filter((s) => variantOf(s.l) === 'T7'), (s) => s.arithmetic), genuine: rate(original, (s) => s.arithmetic) },
   alteredBands: bands,
   byVariant,
 };

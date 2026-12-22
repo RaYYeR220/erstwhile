@@ -162,6 +162,8 @@ export function heuristicLedger(layout: Layout): LedgerExtraction | null {
 }
 
 interface Mismatch {
+  /** Which check failed (running-balance, total-credits, marks-total, …). */
+  kind: string;
   title: string;
   detail: string;
   expected: number;
@@ -174,12 +176,27 @@ const fmt = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2,
 const findTotal = (totals: LedgerTotal[], re: RegExp) => totals.find((t) => re.test(t.label));
 
 /** Rows that are themselves totals or adjustments; they are never added up as line items. */
-const SUMMARY_ROW = /\b(gross|total|net\s*pay|net|sub\s*-?\s*total|grand|taxable|round\s*-?\s*off|closing|percentage|result|cgpa|sgpa|carried|brought)\b/i;
+const SUMMARY_ROW = /\b(gross|totals?|net\s*pay|net|sub\s*-?\s*total|grand|taxable|round\s*-?\s*off|closing|percentage|result|cgpa|sgpa|carried|brought)\b/i;
 
 export function checkArithmetic(ledger: LedgerExtraction): Mismatch[] {
+  return arithmetic(ledger).mismatches;
+}
+
+/** Runs every check the ledger allows; `evaluated` names the checks that had enough figures to run. */
+export interface Coverage {
+  /** True when the reading skipped a line that holds a figure, so its sums cannot be trusted. */
+  incomplete: boolean;
+  /** True when the reading skipped a figure-bearing line between these two rows. */
+  gapBetween(a: LedgerRow, b: LedgerRow): boolean;
+}
+
+export function arithmetic(ledger: LedgerExtraction, coverage?: Coverage): { mismatches: Mismatch[]; evaluated: Set<string> } {
   const out: Mismatch[] = [];
+  const evaluated = new Set<string>();
   const { totals } = ledger;
   const items = ledger.rows.filter((r) => !SUMMARY_ROW.test(r.description));
+  // a sum over a transcription that skipped a line of figures says nothing about the document
+  const sumsTrusted = !coverage?.incomplete;
   // A sum is only compared when at least two line items contributed to it; a partial or empty
   // transcription says nothing about the document.
   const sumOf = (pick: (r: LedgerRow) => number | undefined): { value: number; n: number } => {
@@ -190,10 +207,15 @@ export function checkArithmetic(ledger: LedgerExtraction): Mismatch[] {
   if (ledger.docType === 'bank-statement') {
     let prev: LedgerRow | undefined;
     for (const r of rows) {
+      // a totals or carried-forward row is not a transaction; it neither breaks nor continues the running balance
+      if (SUMMARY_ROW.test(r.description) && !/brought|opening/i.test(r.description)) continue;
+      if (prev && coverage?.gapBetween(prev, r)) prev = undefined;
       if (prev?.balance !== undefined && r.balance !== undefined && (r.credit !== undefined || r.debit !== undefined)) {
         const expected = prev.balance + (r.credit ?? 0) - (r.debit ?? 0);
+        evaluated.add('running-balance');
         if (!close(expected, r.balance)) {
           out.push({
+            kind: 'running-balance',
             title: `Running balance breaks at “${r.description || r.date || 'a row'}”`,
             detail: `${fmt(prev.balance)} ${r.credit !== undefined ? `+ ${fmt(r.credit)}` : ''}${r.debit !== undefined ? ` − ${fmt(r.debit)}` : ''} should leave ${fmt(expected)}, but the statement shows ${fmt(r.balance)}.`,
             expected,
@@ -210,8 +232,10 @@ export function checkArithmetic(ledger: LedgerExtraction): Mismatch[] {
     const debitsTotal = findTotal(totals, /total\s*debit|total\s*withdraw/i);
     if (opening && closing && creditsTotal && debitsTotal) {
       const expected = opening.value + creditsTotal.value - debitsTotal.value;
+      evaluated.add('summary');
       if (!close(expected, closing.value)) {
         out.push({
+          kind: 'summary',
           title: 'Summary does not reconcile',
           detail: `Opening ${fmt(opening.value)} + credits ${fmt(creditsTotal.value)} − debits ${fmt(debitsTotal.value)} = ${fmt(expected)}, but the closing balance reads ${fmt(closing.value)}.`,
           expected,
@@ -221,8 +245,9 @@ export function checkArithmetic(ledger: LedgerExtraction): Mismatch[] {
       }
     }
     const lastBal = [...rows].reverse().find((r) => r.balance !== undefined)?.balance;
+    if (closing && lastBal !== undefined) evaluated.add('closing');
     if (closing && lastBal !== undefined && !close(closing.value, lastBal)) {
-      out.push({ title: 'Closing balance disagrees with the last row', detail: `The closing balance reads ${fmt(closing.value)}; the final row's balance is ${fmt(lastBal)}.`, expected: lastBal, stated: closing.value, sourceRunIdx: closing.sourceRunIdx });
+      out.push({ kind: 'closing', title: 'Closing balance disagrees with the last row', detail: `The closing balance reads ${fmt(closing.value)}; the final row's balance is ${fmt(lastBal)}.`, expected: lastBal, stated: closing.value, sourceRunIdx: closing.sourceRunIdx });
     }
     for (const [re, pick, what] of [
       [/total\s*credit|total\s*deposit/i, (r: LedgerRow) => r.credit, 'credits'],
@@ -230,9 +255,11 @@ export function checkArithmetic(ledger: LedgerExtraction): Mismatch[] {
     ] as const) {
       const t = findTotal(totals, re);
       const s = sumOf(pick);
-      if (t && s.n >= 2 && !close(t.value, s.value)) out.push({ title: `Total ${what} do not add up`, detail: `The rows sum to ${fmt(s.value)}, but the total reads ${fmt(t.value)}.`, expected: s.value, stated: t.value, sourceRunIdx: t.sourceRunIdx });
+      if (!sumsTrusted) continue;
+      if (t && s.n >= 2) evaluated.add(`total-${what}`);
+      if (t && s.n >= 2 && !close(t.value, s.value)) out.push({ kind: `total-${what}`, title: `Total ${what} do not add up`, detail: `The rows sum to ${fmt(s.value)}, but the total reads ${fmt(t.value)}.`, expected: s.value, stated: t.value, sourceRunIdx: t.sourceRunIdx });
     }
-    return out;
+    return { mismatches: out, evaluated };
   }
   if (ledger.docType === 'salary-slip') {
     const gross = findTotal(totals, /gross|total\s*earning/i);
@@ -240,27 +267,41 @@ export function checkArithmetic(ledger: LedgerExtraction): Mismatch[] {
     const net = findTotal(totals, /net/i);
     const earnings = sumOf((r) => r.credit);
     const deductions = sumOf((r) => r.debit);
-    if (gross && earnings.n >= 2 && !close(gross.value, earnings.value)) out.push({ title: 'Gross pay does not equal the earnings listed', detail: `Earnings sum to ${fmt(earnings.value)}; gross reads ${fmt(gross.value)}.`, expected: earnings.value, stated: gross.value, sourceRunIdx: gross.sourceRunIdx });
-    if (ded && deductions.n >= 2 && !close(ded.value, deductions.value)) out.push({ title: 'Total deductions do not equal the items listed', detail: `Deductions sum to ${fmt(deductions.value)}; the total reads ${fmt(ded.value)}.`, expected: deductions.value, stated: ded.value, sourceRunIdx: ded.sourceRunIdx });
-    if (gross && ded && net && !close(gross.value - ded.value, net.value)) out.push({ title: 'Net pay is not gross minus deductions', detail: `${fmt(gross.value)} − ${fmt(ded.value)} = ${fmt(gross.value - ded.value)}, but net pay reads ${fmt(net.value)}.`, expected: gross.value - ded.value, stated: net.value, sourceRunIdx: net.sourceRunIdx });
-    return out;
+    if (sumsTrusted && gross && earnings.n >= 2) evaluated.add('gross');
+    if (sumsTrusted && ded && deductions.n >= 2) evaluated.add('deductions');
+    if (gross && ded && net) evaluated.add('net');
+    if (sumsTrusted && gross && earnings.n >= 2 && !close(gross.value, earnings.value)) out.push({ kind: 'gross', title: 'Gross pay does not equal the earnings listed', detail: `Earnings sum to ${fmt(earnings.value)}; gross reads ${fmt(gross.value)}.`, expected: earnings.value, stated: gross.value, sourceRunIdx: gross.sourceRunIdx });
+    if (sumsTrusted && ded && deductions.n >= 2 && !close(ded.value, deductions.value)) out.push({ kind: 'deductions', title: 'Total deductions do not equal the items listed', detail: `Deductions sum to ${fmt(deductions.value)}; the total reads ${fmt(ded.value)}.`, expected: deductions.value, stated: ded.value, sourceRunIdx: ded.sourceRunIdx });
+    if (gross && ded && net && !close(gross.value - ded.value, net.value)) out.push({ kind: 'net', title: 'Net pay is not gross minus deductions', detail: `${fmt(gross.value)} − ${fmt(ded.value)} = ${fmt(gross.value - ded.value)}, but net pay reads ${fmt(net.value)}.`, expected: gross.value - ded.value, stated: net.value, sourceRunIdx: net.sourceRunIdx });
+    return { mismatches: out, evaluated };
   }
   if (ledger.docType === 'marksheet') {
-    const total = findTotal(totals, /total/i);
+    // "Total" on a marksheet can be the marks obtained, the maximum marks, a CGPA or a percentage;
+    // only the first is a sum of the subject marks, and a sheet may print it in more than one place.
+    const NOT_OBTAINED = /cgpa|sgpa|\bgpa\b|grade|percent|%|max|out\s*of|credit/i;
+    const candidates = [
+      ...totals.filter((t) => /total/i.test(t.label) && !NOT_OBTAINED.test(t.label)),
+      ...ledger.rows.filter((r) => /total/i.test(r.description) && !NOT_OBTAINED.test(r.description) && r.credit !== undefined).map((r) => ({ label: r.description, value: r.credit!, sourceRunIdx: r.sourceRunIdx })),
+    ];
     const markSum = sumOf((r) => r.credit);
     const marks = markSum.value;
-    if (total && markSum.n >= 2 && !close(total.value, marks)) out.push({ title: 'Total marks do not equal the subject marks', detail: `Subject marks sum to ${fmt(marks)}; the total reads ${fmt(total.value)}.`, expected: marks, stated: total.value, sourceRunIdx: total.sourceRunIdx });
+    const total = candidates.find((c) => close(c.value, marks)) ?? candidates[0];
+    if (sumsTrusted && total && markSum.n >= 2) evaluated.add('marks-total');
+    if (sumsTrusted && total && markSum.n >= 2 && !close(total.value, marks)) out.push({ kind: 'marks-total', title: 'Total marks do not equal the subject marks', detail: `Subject marks sum to ${fmt(marks)}; the total reads ${fmt(total.value)}.`, expected: marks, stated: total.value, sourceRunIdx: total.sourceRunIdx });
     const pct = findTotal(totals, /percent|%/i);
     const max = findTotal(totals, /max|out\s*of/i);
-    if (pct && total && max && max.value > 0 && Math.abs((total.value / max.value) * 100 - pct.value) > 0.06) {
-      out.push({ title: 'Percentage does not follow from the total', detail: `${fmt(total.value)} of ${fmt(max.value)} is ${((total.value / max.value) * 100).toFixed(2)}%, but the sheet states ${pct.value}%.`, expected: (total.value / max.value) * 100, stated: pct.value, sourceRunIdx: pct.sourceRunIdx });
+    const obtained = candidates.find((c) => close(c.value, marks)) ?? total;
+    if (pct && obtained && max && max.value > 0) evaluated.add('percentage');
+    if (pct && obtained && max && max.value > 0 && Math.abs((obtained.value / max.value) * 100 - pct.value) > 0.06) {
+      out.push({ kind: 'percentage', title: 'Percentage does not follow from the total', detail: `${fmt(obtained.value)} of ${fmt(max.value)} is ${((obtained.value / max.value) * 100).toFixed(2)}%, but the sheet states ${pct.value}%.`, expected: (obtained.value / max.value) * 100, stated: pct.value, sourceRunIdx: pct.sourceRunIdx });
     }
-    return out;
+    return { mismatches: out, evaluated };
   }
   if (ledger.docType === 'invoice') {
     const subtotal = findTotal(totals, /sub\s*-?\s*total|taxable/i);
     const lineSum = sumOf((r) => r.credit);
-    if (subtotal && lineSum.n >= 2 && !close(subtotal.value, lineSum.value)) out.push({ title: 'Subtotal does not equal the line items', detail: `Line items sum to ${fmt(lineSum.value)}; the subtotal reads ${fmt(subtotal.value)}.`, expected: lineSum.value, stated: subtotal.value, sourceRunIdx: subtotal.sourceRunIdx });
+    if (sumsTrusted && subtotal && lineSum.n >= 2) evaluated.add('subtotal');
+    if (sumsTrusted && subtotal && lineSum.n >= 2 && !close(subtotal.value, lineSum.value)) out.push({ kind: 'subtotal', title: 'Subtotal does not equal the line items', detail: `Line items sum to ${fmt(lineSum.value)}; the subtotal reads ${fmt(subtotal.value)}.`, expected: lineSum.value, stated: subtotal.value, sourceRunIdx: subtotal.sourceRunIdx });
     const taxes = totals.filter((t) => /gst|tax|vat|cess/i.test(t.label) && !/total|taxable/i.test(t.label));
     const adjustments = totals.filter((t) => /round|freight|shipping|charge|packing/i.test(t.label));
     const discounts = totals.filter((t) => /discount|rebate/i.test(t.label));
@@ -268,10 +309,43 @@ export function checkArithmetic(ledger: LedgerExtraction): Mismatch[] {
     if (subtotal && grand && taxes.length) {
       const expected =
         subtotal.value + taxes.reduce((s, t) => s + t.value, 0) + adjustments.reduce((s, t) => s + t.value, 0) - discounts.reduce((s, t) => s + Math.abs(t.value), 0);
-      if (!close(expected, grand.value)) out.push({ title: 'Invoice total is not subtotal plus tax', detail: `${fmt(subtotal.value)} with tax, adjustments and discounts comes to ${fmt(expected)}, but the total reads ${fmt(grand.value)}.`, expected, stated: grand.value, sourceRunIdx: grand.sourceRunIdx });
+      evaluated.add('invoice-total');
+      if (!close(expected, grand.value)) out.push({ kind: 'invoice-total', title: 'Invoice total is not subtotal plus tax', detail: `${fmt(subtotal.value)} with tax, adjustments and discounts comes to ${fmt(expected)}, but the total reads ${fmt(grand.value)}.`, expected, stated: grand.value, sourceRunIdx: grand.sourceRunIdx });
     }
   }
-  return out;
+  return { mismatches: out, evaluated };
+}
+
+/**
+ * Where a reading cites figures, line by line. A line between the first and last line the reading
+ * cites that holds a figure the reading never cited was skipped; a transcription that skips rows
+ * produces false breaks, so sums over it are not run and running balances do not cross the gap.
+ */
+export function coverageOf(ledger: LedgerExtraction, layout: Layout): Coverage {
+  const lineOf = new Map<number, number>();
+  layout.lines.forEach((ln, li) => ln.tokens.forEach((t) => lineOf.set(t.i, li)));
+  const cited = new Set<number>([...ledger.rows.flatMap((r) => r.sourceRunIdx), ...ledger.totals.flatMap((t) => t.sourceRunIdx)]);
+  const citedLines = new Set([...cited].map((i) => lineOf.get(i)).filter((l): l is number => l !== undefined));
+  const firstLine = (idx: number[]) => Math.min(...idx.map((i) => lineOf.get(i) ?? Infinity));
+  const rowLines = ledger.rows.map((r) => firstLine(r.sourceRunIdx)).filter(Number.isFinite);
+  const skipped: number[] = [];
+  if (rowLines.length >= 2) {
+    const lo = Math.min(...rowLines);
+    const hi = Math.max(...rowLines);
+    for (let li = lo + 1; li < hi; li++) {
+      if (citedLines.has(li)) continue;
+      if (layout.lines[li]?.tokens.some((t) => isNumericToken(t.str) && parseAmount(t.str) !== null)) skipped.push(li);
+    }
+  }
+  return {
+    incomplete: skipped.length > 0,
+    gapBetween(a, b) {
+      const la = firstLine(a.sourceRunIdx);
+      const lb = firstLine(b.sourceRunIdx);
+      if (!Number.isFinite(la) || !Number.isFinite(lb)) return false;
+      return skipped.some((li) => li > Math.min(la, lb) && li < Math.max(la, lb));
+    },
+  };
 }
 
 interface LedgerSources {
@@ -347,12 +421,24 @@ export const ledgerArithmetic: Detector = {
       ...(s.heuristic ? [{ ledger: s.heuristic, source: 'layout' as const }] : []),
     ];
     if (readings.length === 0) return result('D10_ledger_arithmetic', [], 'no-ledger');
-    // Both readings are checked; a break found by either counts, so a model that was
-    // talked out of seeing an inconsistency cannot hide one the table headers expose.
+    // Both readings are checked. A break the table headers expose always counts, so a model that
+    // was talked out of seeing an inconsistency cannot hide it. A break only the model reports
+    // counts unless the layout reading ran the same check and found the figures consistent: a
+    // misread figure rarely adds up by chance, so a consistent grounded reading outweighs it.
+    const layoutCheck = s.heuristic ? arithmetic(s.heuristic) : null;
+    const confirmedConsistent = new Set([...(layoutCheck?.evaluated ?? [])].filter((k) => !layoutCheck!.mismatches.some((m) => m.kind === k)));
+    const checked = readings.map(({ ledger, source }) => {
+      const run = source === 'layout' ? layoutCheck! : arithmetic(ledger, coverageOf(ledger, s.layout));
+      const all = run.mismatches;
+      return { ledger, source, evaluated: run.evaluated.size, mismatches: source === 'model' ? all.filter((m) => !confirmedConsistent.has(m.kind)) : all, overruled: source === 'model' ? all.filter((m) => confirmedConsistent.has(m.kind)).length : 0 };
+    });
+    // Silence means the figures were checked and add up; a ledger with nothing checkable is no evidence either way.
+    if (checked.every((c) => c.evaluated === 0 && c.mismatches.length === 0)) return result('D10_ledger_arithmetic', [], 'nothing-checkable');
+    const overruled = checked.reduce((n, c) => n + c.overruled, 0);
     const seen = new Set<string>();
     const findings: DraftFinding[] = [];
-    for (const { ledger, source } of readings) {
-      for (const m of checkArithmetic(ledger)) {
+    for (const { ledger, source, mismatches } of checked) {
+      for (const m of mismatches) {
         const key = `${m.stated.toFixed(2)}|${m.expected.toFixed(2)}`;
         if (seen.has(key)) continue;
         seen.add(key);
@@ -364,8 +450,10 @@ export const ledgerArithmetic: Detector = {
             expected: Number(m.expected.toFixed(2)),
             stated: Number(m.stated.toFixed(2)),
             ledgerSource: source,
+            check: m.kind,
             docType: ledger.docType,
             ungroundedModelValues: s.ungrounded,
+            modelBreaksOverruledByLayout: overruled,
           },
         });
       }

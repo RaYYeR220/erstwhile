@@ -30,11 +30,13 @@ const provider = adaptionProvider(key, ADAPTION_MODEL, undefined, 90_000);
 const out = RESULTS_DIR + 'baseline-vlm.jsonl';
 const done = new Set<string>();
 try {
-  for (const l of (await readFile(out, 'utf8')).split('\n').filter(Boolean)) done.add(JSON.parse(l).id);
+  // rows that failed (rate limit, timeout) are retried on the next run
+  for (const l of (await readFile(out, 'utf8')).split('\n').filter(Boolean)) { const r = JSON.parse(l); if (r.edited !== null) done.add(r.id); }
 } catch {
   await writeFile(out, '');
 }
-const queue = (await loadLabels()).filter((l) => l.split === 'test' && !done.has(l.id));
+const limit = Number(process.env.LIMIT ?? Infinity);
+const queue = (await loadLabels()).filter((l) => l.split === 'test' && !done.has(l.id)).slice(0, limit);
 let n = 0;
 await Promise.all(Array.from({ length: 4 }, async () => {
   for (let l = queue.shift(); l; l = queue.shift()) {
