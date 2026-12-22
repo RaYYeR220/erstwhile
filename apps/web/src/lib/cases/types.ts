@@ -15,6 +15,8 @@ export interface CaseRecord {
   aiAssisted: boolean;
   analysis: AnalysisResult | null;
   ledger: LedgerExtraction | null;
+  /** Placeholder → value map from masking the text layer; kept in this browser only. */
+  maskMap?: Record<string, string> | null;
   narrative: NarrativeBlock | null;
   report: ReportDocument | null;
   error: string | null;

@@ -56,6 +56,20 @@ export class Masker {
   }
 
   private learnedNames = new Set<string>();
+  private literals = new Map<string, Kind>();
+
+  /**
+   * Carries what an earlier masking pass replaced (its placeholder map) into this one, so a value
+   * masked when the ledger was read stays masked in anything derived from it later.
+   */
+  remember(map: Record<string, string>): void {
+    for (const [p, value] of Object.entries(map)) {
+      const kind = /^\[([A-Z]+)_\d+\]$/.exec(p)?.[1] as Kind | undefined;
+      if (!kind || !value.trim()) continue;
+      if (kind === 'PERSON') this.learnedNames.add(value);
+      else this.literals.set(value, kind);
+    }
+  }
 
   /** Replaces every identifier found inside `s`, leaving the rest of the string as it was. */
   scrub(s: string): string {
@@ -67,6 +81,9 @@ export class Masker {
     }
     out = out.replace(RESIDUAL_ID, (m) => this.placeholder('ACCT', m));
     out = out.replace(RESIDUAL_GROUPS, (m) => this.placeholder('AADHAAR', m));
+    for (const [value, kind] of this.literals) {
+      out = out.split(value).join(this.placeholder(kind, value));
+    }
     for (const name of this.learnedNames) {
       out = out.replace(new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'g'), () => this.placeholder('PERSON', name));
     }

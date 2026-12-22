@@ -16,6 +16,18 @@ const scripted = (replies: string[]): Provider & { calls: number } => {
   return p;
 };
 
+describe('masking across passes', () => {
+  it('keeps a value masked at extraction masked in text derived from it later', () => {
+    const first = new Masker();
+    first.line(['Name:', 'Meera', 'Joshi']);
+    first.line(['UPI/CR/61149979/rohit@sgbupi']);
+    const later = new Masker();
+    later.remember(first.map);
+    const out = later.text('Running balance breaks at “UPI/CR/61149979/rohit@sgbupi” for Meera Joshi');
+    expect(out).not.toMatch(/Meera|Joshi|rohit@sgbupi/);
+  });
+});
+
 describe('PII masking', () => {
   it('replaces identifiers and keeps amounts and dates', () => {
     const { masked, map } = maskLines([['Name:', 'Ramesh', 'Kumar', 'A/C', '30214567891', 'IFSC', 'SBIN0001234', 'PAN', 'ABCDE1234F'], ['01-11-2026', 'Salary', '82,000.00', 'ramesh@okicici', '9876543210']]);

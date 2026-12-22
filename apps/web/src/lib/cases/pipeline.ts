@@ -72,6 +72,7 @@ export async function analyseCase(c: CaseRecord, opts: AnalyseOptions): Promise<
   const bytes = await getFile(c.id);
   if (!bytes) throw new Error('The evidence file is missing from this browser.');
   let ledger: LedgerExtraction | null = null;
+  let maskMap: Record<string, string> | null = null;
   if (opts.ai) {
     opts.onStep?.('reading');
     const layout = await layoutOf(bytes);
@@ -80,7 +81,9 @@ export async function analyseCase(c: CaseRecord, opts: AnalyseOptions): Promise<
     opts.onStep?.('extracting');
     try {
       const res = await postJson<{ ledger: LedgerExtraction; audit: { model: string; promptSha256: string; responseSha256: string } }>('/api/v1/extract', { text });
-      // the model saw placeholders; restore the real labels here, in the browser, for the examiner
+      // the model saw placeholders; restore the real labels here, in the browser, for the examiner,
+      // and keep the map so anything derived from these labels is masked the same way again
+      maskMap = { ...masker.map };
       ledger = {
         ...res.ledger,
         rows: res.ledger.rows.map((r) => ({ ...r, description: unmask(r.description, masker.map), ...(r.date ? { date: unmask(r.date, masker.map) } : {}) })),
@@ -95,7 +98,7 @@ export async function analyseCase(c: CaseRecord, opts: AnalyseOptions): Promise<
   opts.onStep?.('examining');
   const analysis = await analyze(bytes, { calibration: calibrationFor(ledger ? 'model' : 'layout'), renderBackend: domBackend, ...(ledger ? { ledger } : {}) });
   await appendCustody(c, 'analysis', { engine: analysis.engineVersion, findings: String(analysis.findings.length), calibration: calibrationFor(ledger ? 'model' : 'layout').version });
-  Object.assign(c, { analysis, ledger, aiAssisted: !!ledger, status: 'analysed' as const, narrative: null, report: null, error: null });
+  Object.assign(c, { analysis, ledger, maskMap: ledger ? maskMap : null, aiAssisted: !!ledger, status: 'analysed' as const, narrative: null, report: null, error: null });
   await putCase(c);
   return c;
 }
@@ -114,6 +117,7 @@ function maskFindings(findings: Finding[], m: Masker): Finding[] {
 export async function narrateCase(c: CaseRecord): Promise<CaseRecord> {
   if (!c.analysis || c.analysis.findings.length === 0) return c;
   const masker = new Masker();
+  masker.remember(c.maskMap ?? {});
   const masked = maskFindings(c.analysis.findings, masker);
   const res = await postJson<{ text: string | null; ok: boolean; attempts: number; audits: { model: string; promptSha256: string; responseSha256: string }[] }>('/api/v1/narrate', { findings: masked, evaluation: c.analysis.evaluation });
   for (const a of res.audits) await appendCustody(c, 'ai-narrate', { model: a.model, promptSha256: a.promptSha256, responseSha256: a.responseSha256, sent: 'masked findings' });

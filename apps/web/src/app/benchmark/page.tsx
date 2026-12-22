@@ -35,7 +35,7 @@ export default function Benchmark() {
       <header className="bp-nav"><a href="/" className="bp-brand">Erstwhile</a><nav><a href="/app">Workbench</a><a href="/verify">Verify a report</a><a href="/docs">API</a><a href="https://github.com/RaYYeR220/erstwhile">Source</a></nav></header>
       <main className="bp">
         <h1>Benchmark</h1>
-        <p className="bp-lede">{site.corpus.documents} documents of five kinds, generated with known labels: {site.corpus.altered} altered with {site.corpus.techniques} techniques, {site.corpus.original} genuine, of which most carry a benign later update. Detector groups were calibrated on one half; every figure below is from the other half, which the calibration never saw. Every number on this page is read from the evaluation output.</p>
+        <p className="bp-lede">{site.corpus.documents} documents of five kinds, generated so that every label is known: {site.corpus.altered} altered with {site.corpus.techniques} techniques, {site.corpus.original} genuine, of which most carry a benign later update. Detector groups were calibrated on one half; every figure below is from the other half, which the calibration never saw. Every number on this page is read from the evaluation output.</p>
 
         {L && (
           <>
