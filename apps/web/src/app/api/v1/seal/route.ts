@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   const reportField = form?.get('report');
   const ledgerField = form?.get('ledger');
   if (!(evidence instanceof File) || typeof reportField !== 'string') return bad('Send multipart fields "evidence" (PDF) and "report" (JSON).');
-  if (evidence.size > MAX_UPLOAD_BYTES || reportField.length > 4_000_000) return bad('Upload too large.', 413);
+  if (evidence.size > MAX_UPLOAD_BYTES || reportField.length > 4_000_000 || (typeof ledgerField === 'string' && ledgerField.length > 2_000_000)) return bad('Upload too large.', 413);
   let draft: ReportDocument;
   let ledger: LedgerExtraction | null = null;
   try {
