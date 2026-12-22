@@ -31,6 +31,14 @@ describe('ledger arithmetic', () => {
     expect(checkArithmetic(ledger)).toEqual([]);
   });
 
+  it('still checks a dated transaction that is given a summary-sounding name', () => {
+    const ledger: LedgerExtraction = { docType: 'bank-statement', totals: [], rows: [
+      { page: 1, description: 'Opening balance', balance: 12400, sourceRunIdx: [0] },
+      { page: 1, description: 'Total refund ACME', date: '01-11-2026', credit: 82000, balance: 44400, sourceRunIdx: [1, 2] },
+    ] };
+    expect(checkArithmetic(ledger).map((m) => m.kind)).toEqual(['running-balance']);
+  });
+
   it('reads the marks obtained, not the maximum marks or a CGPA, as the marksheet total', () => {
     const rows = [45, 57, 67].map((m, i) => ({ page: 1, description: `Subject ${i + 1}`, credit: m, sourceRunIdx: [] }));
     const sheet: LedgerExtraction = { docType: 'marksheet', rows: [...rows, { page: 1, description: 'GRAND TOTAL', credit: 169, sourceRunIdx: [] }],
