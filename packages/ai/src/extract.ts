@@ -121,6 +121,16 @@ export async function extractFromText(text: string, provider: Provider, fallback
   }
 }
 
+/**
+ * Output budget in proportion to the figures on the page. A faithful transcription stays far
+ * inside it (at most about 55 tokens per indexed number on the corpus); a reply that degenerates
+ * into whitespace hits it in seconds instead of running to the hard cap.
+ */
+export function outputBudget(text: string): number {
+  const figures = (text.match(/⟨\d+⟩/g) ?? []).length;
+  return Math.min(12000, 1000 + 64 * figures);
+}
+
 async function extractOnce(text: string, provider: Provider): Promise<{ ledger: LedgerExtraction; audit: CallAudit }> {
   const res = await provider.complete({
     messages: [
@@ -128,7 +138,7 @@ async function extractOnce(text: string, provider: Provider): Promise<{ ledger: 
       { role: 'user', content: `Document text layer:\n${text}` },
     ],
     schema: { name: 'ledger', schema: LEDGER_SCHEMA as unknown as Record<string, unknown> },
-    maxTokens: 12000,
+    maxTokens: outputBudget(text),
   });
   const raw = JSON.parse(res.content) as RawLedger;
   return { ledger: toLedger(raw), audit: res.audit };
