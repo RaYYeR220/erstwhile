@@ -51,26 +51,36 @@
     },
     "vlmBaseline": {
       "tpr": {
-        "hit": 0,
-        "n": 0
+        "hit": 11,
+        "n": 120
       },
       "fpr": {
-        "hit": 0,
-        "n": 0
+        "hit": 36,
+        "n": 177
       }
     },
     "originalsRecovered": {
       "hit": 103,
       "n": 120
     },
+    "arithmetic": {
+      "reprinted": {
+        "hit": 2,
+        "n": 13
+      },
+      "genuine": {
+        "hit": 0,
+        "n": 179
+      }
+    },
     "alteredBands": {
       "very-strong": 36,
       "moderately-strong": 54,
       "strong": 5,
-      "original:moderate": 12,
-      "original:weak": 2,
+      "original:moderate": 1,
+      "none": 3,
       "moderate": 10,
-      "weak": 1
+      "original:weak": 11
     },
     "byVariant": {
       "B1": {
@@ -84,14 +94,14 @@
           "n": 18
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 5,
+          "n": 18
         },
         "recovered": {
           "hit": 0,
           "n": 18
         },
-        "medianLog10Lr": -1.47
+        "medianLog10Lr": -0.97
       },
       "B2": {
         "n": 18,
@@ -104,14 +114,14 @@
           "n": 18
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 12,
+          "n": 18
         },
         "recovered": {
           "hit": 0,
           "n": 18
         },
-        "medianLog10Lr": -1.47
+        "medianLog10Lr": -0.97
       },
       "B3": {
         "n": 16,
@@ -124,14 +134,14 @@
           "n": 16
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 2,
+          "n": 16
         },
         "recovered": {
           "hit": 0,
           "n": 16
         },
-        "medianLog10Lr": -1.47
+        "medianLog10Lr": -0.97
       },
       "B4": {
         "n": 19,
@@ -144,14 +154,14 @@
           "n": 19
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 1,
+          "n": 19
         },
         "recovered": {
           "hit": 0,
           "n": 19
         },
-        "medianLog10Lr": -1.47
+        "medianLog10Lr": -0.97
       },
       "B5": {
         "n": 18,
@@ -164,14 +174,14 @@
           "n": 18
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 4,
+          "n": 18
         },
         "recovered": {
           "hit": 0,
           "n": 18
         },
-        "medianLog10Lr": -1.47
+        "medianLog10Lr": -0.97
       },
       "B6": {
         "n": 15,
@@ -184,8 +194,8 @@
           "n": 15
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 2,
+          "n": 15
         },
         "recovered": {
           "hit": 0,
@@ -204,8 +214,8 @@
           "n": 19
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 1,
+          "n": 19
         },
         "recovered": {
           "hit": 19,
@@ -224,8 +234,8 @@
           "n": 19
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 1,
+          "n": 19
         },
         "recovered": {
           "hit": 19,
@@ -244,8 +254,8 @@
           "n": 19
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 2,
+          "n": 19
         },
         "recovered": {
           "hit": 19,
@@ -264,8 +274,8 @@
           "n": 15
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 1,
+          "n": 15
         },
         "recovered": {
           "hit": 14,
@@ -284,8 +294,8 @@
           "n": 18
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 3,
+          "n": 18
         },
         "recovered": {
           "hit": 15,
@@ -304,8 +314,8 @@
           "n": 17
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 2,
+          "n": 17
         },
         "recovered": {
           "hit": 17,
@@ -324,14 +334,14 @@
           "n": 13
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 1,
+          "n": 13
         },
         "recovered": {
           "hit": 0,
           "n": 13
         },
-        "medianLog10Lr": -1.47
+        "medianLog10Lr": -0.97
       },
       "none": {
         "n": 75,
@@ -344,14 +354,14 @@
           "n": 75
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 10,
+          "n": 73
         },
         "recovered": {
           "hit": 0,
           "n": 75
         },
-        "medianLog10Lr": -1.47
+        "medianLog10Lr": -0.97
       }
     }
   },
@@ -365,7 +375,7 @@
     },
     "ours": {
       "tpr": {
-        "hit": 105,
+        "hit": 97,
         "n": 120
       },
       "fpr": {
@@ -385,24 +395,36 @@
     },
     "vlmBaseline": {
       "tpr": {
-        "hit": 0,
-        "n": 0
+        "hit": 11,
+        "n": 120
       },
       "fpr": {
-        "hit": 0,
-        "n": 0
+        "hit": 36,
+        "n": 177
       }
     },
     "originalsRecovered": {
       "hit": 103,
       "n": 120
     },
+    "arithmetic": {
+      "reprinted": {
+        "hit": 7,
+        "n": 13
+      },
+      "genuine": {
+        "hit": 0,
+        "n": 179
+      }
+    },
     "alteredBands": {
-      "very-strong": 36,
-      "moderately-strong": 59,
-      "original:moderate": 14,
-      "moderate": 10,
-      "weak": 1
+      "very-strong": 31,
+      "moderately-strong": 40,
+      "strong": 24,
+      "original:moderate": 7,
+      "none": 8,
+      "moderate": 2,
+      "weak": 8
     },
     "byVariant": {
       "B1": {
@@ -416,14 +438,14 @@
           "n": 18
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 5,
+          "n": 18
         },
         "recovered": {
           "hit": 0,
           "n": 18
         },
-        "medianLog10Lr": -1.45
+        "medianLog10Lr": -1.11
       },
       "B2": {
         "n": 18,
@@ -436,14 +458,14 @@
           "n": 18
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 12,
+          "n": 18
         },
         "recovered": {
           "hit": 0,
           "n": 18
         },
-        "medianLog10Lr": -1.45
+        "medianLog10Lr": -1.11
       },
       "B3": {
         "n": 16,
@@ -456,14 +478,14 @@
           "n": 16
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 2,
+          "n": 16
         },
         "recovered": {
           "hit": 0,
           "n": 16
         },
-        "medianLog10Lr": -1.45
+        "medianLog10Lr": -1.11
       },
       "B4": {
         "n": 19,
@@ -476,14 +498,14 @@
           "n": 19
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 1,
+          "n": 19
         },
         "recovered": {
           "hit": 0,
           "n": 19
         },
-        "medianLog10Lr": -1.45
+        "medianLog10Lr": -1.11
       },
       "B5": {
         "n": 18,
@@ -496,14 +518,14 @@
           "n": 18
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 4,
+          "n": 18
         },
         "recovered": {
           "hit": 0,
           "n": 18
         },
-        "medianLog10Lr": -1.45
+        "medianLog10Lr": -1.11
       },
       "B6": {
         "n": 15,
@@ -516,14 +538,14 @@
           "n": 15
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 2,
+          "n": 15
         },
         "recovered": {
           "hit": 0,
           "n": 15
         },
-        "medianLog10Lr": 0.21
+        "medianLog10Lr": 0.06
       },
       "T1": {
         "n": 19,
@@ -536,14 +558,14 @@
           "n": 19
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 1,
+          "n": 19
         },
         "recovered": {
           "hit": 19,
           "n": 19
         },
-        "medianLog10Lr": 2.83
+        "medianLog10Lr": 2.67
       },
       "T2": {
         "n": 19,
@@ -556,14 +578,14 @@
           "n": 19
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 1,
+          "n": 19
         },
         "recovered": {
           "hit": 19,
           "n": 19
         },
-        "medianLog10Lr": 5.4
+        "medianLog10Lr": 5.25
       },
       "T3": {
         "n": 19,
@@ -576,19 +598,19 @@
           "n": 19
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 2,
+          "n": 19
         },
         "recovered": {
           "hit": 19,
           "n": 19
         },
-        "medianLog10Lr": 2.78
+        "medianLog10Lr": 2.63
       },
       "T4": {
         "n": 15,
         "ours": {
-          "hit": 14,
+          "hit": 6,
           "n": 15
         },
         "meta": {
@@ -596,14 +618,14 @@
           "n": 15
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 1,
+          "n": 15
         },
         "recovered": {
           "hit": 14,
           "n": 15
         },
-        "medianLog10Lr": 1.12
+        "medianLog10Lr": 0.97
       },
       "T5": {
         "n": 18,
@@ -616,14 +638,14 @@
           "n": 18
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 3,
+          "n": 18
         },
         "recovered": {
           "hit": 15,
           "n": 18
         },
-        "medianLog10Lr": 4.1
+        "medianLog10Lr": 5.05
       },
       "T6": {
         "n": 17,
@@ -636,14 +658,14 @@
           "n": 17
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 2,
+          "n": 17
         },
         "recovered": {
           "hit": 17,
           "n": 17
         },
-        "medianLog10Lr": 2.83
+        "medianLog10Lr": 2.67
       },
       "T7": {
         "n": 13,
@@ -656,14 +678,14 @@
           "n": 13
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 1,
+          "n": 13
         },
         "recovered": {
           "hit": 0,
           "n": 13
         },
-        "medianLog10Lr": -1.45
+        "medianLog10Lr": -0.04
       },
       "none": {
         "n": 75,
@@ -676,14 +698,14 @@
           "n": 75
         },
         "vlm": {
-          "hit": 0,
-          "n": 0
+          "hit": 10,
+          "n": 73
         },
         "recovered": {
           "hit": 0,
           "n": 75
         },
-        "medianLog10Lr": -1.45
+        "medianLog10Lr": -1.11
       }
     }
   }

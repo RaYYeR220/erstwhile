@@ -17,7 +17,7 @@ Open **Workbench** (`/app`) and click a sample on the left:
 | Marksheet, one subject | A typewriter-style comment placed over a mark, detected by rendering the page with and without annotations. |
 | Digitally signed invoice | Content changed after the signature: the signature covers revision 0 only. |
 | Degree certificate, CGPA | Re-saved by an online editor: no revision history, but the superseded content is still in the file. |
-| Re-printed bank statement | Edited at the source and printed again: there is no history at all. This is the case structure cannot see; only the arithmetic check can, when model assistance reads the ledger. |
+| Re-printed bank statement | Edited at the source and printed again: there is no history at all, so every structural detector is silent. With model assistance on, the ledger check finds the running balance that no longer follows, and the conclusion moves to "the findings do not support one proposition over the other": the break is real, but a file with no history carries little else. Offline, the evaluation leans the other way. |
 | Countersigned bank statement | Genuine. Two signatures and a later update, and the evaluation supports the original. |
 
 The **Model assistance** switch controls whether the masked text layer is sent to a hosted model to read the ledger. Open the browser's network tab: the only outgoing request is `/api/v1/extract` with masked text, never the file.

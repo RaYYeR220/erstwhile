@@ -1,0 +1,344 @@
+{
+  "mode": "layout",
+  "calibration": "corpus-layout-1",
+  "decisionRule": "flag as altered when the likelihood ratio favours alteration and exceeds 10 (ENFSI \"moderate\" or stronger)",
+  "test": {
+    "altered": 120,
+    "original": 179
+  },
+  "ours": {
+    "tpr": {
+      "hit": 105,
+      "n": 120
+    },
+    "fpr": {
+      "hit": 0,
+      "n": 179
+    }
+  },
+  "metadataBaseline": {
+    "tpr": {
+      "hit": 120,
+      "n": 120
+    },
+    "fpr": {
+      "hit": 179,
+      "n": 179
+    }
+  },
+  "vlmBaseline": {
+    "tpr": {
+      "hit": 11,
+      "n": 120
+    },
+    "fpr": {
+      "hit": 36,
+      "n": 177
+    }
+  },
+  "originalsRecovered": {
+    "hit": 103,
+    "n": 120
+  },
+  "arithmetic": {
+    "reprinted": {
+      "hit": 2,
+      "n": 13
+    },
+    "genuine": {
+      "hit": 0,
+      "n": 179
+    }
+  },
+  "alteredBands": {
+    "very-strong": 36,
+    "moderately-strong": 54,
+    "strong": 5,
+    "original:moderate": 1,
+    "none": 3,
+    "moderate": 10,
+    "original:weak": 11
+  },
+  "byVariant": {
+    "B1": {
+      "n": 18,
+      "ours": {
+        "hit": 0,
+        "n": 18
+      },
+      "meta": {
+        "hit": 18,
+        "n": 18
+      },
+      "vlm": {
+        "hit": 5,
+        "n": 18
+      },
+      "recovered": {
+        "hit": 0,
+        "n": 18
+      },
+      "medianLog10Lr": -0.97
+    },
+    "B2": {
+      "n": 18,
+      "ours": {
+        "hit": 0,
+        "n": 18
+      },
+      "meta": {
+        "hit": 18,
+        "n": 18
+      },
+      "vlm": {
+        "hit": 12,
+        "n": 18
+      },
+      "recovered": {
+        "hit": 0,
+        "n": 18
+      },
+      "medianLog10Lr": -0.97
+    },
+    "B3": {
+      "n": 16,
+      "ours": {
+        "hit": 0,
+        "n": 16
+      },
+      "meta": {
+        "hit": 16,
+        "n": 16
+      },
+      "vlm": {
+        "hit": 2,
+        "n": 16
+      },
+      "recovered": {
+        "hit": 0,
+        "n": 16
+      },
+      "medianLog10Lr": -0.97
+    },
+    "B4": {
+      "n": 19,
+      "ours": {
+        "hit": 0,
+        "n": 19
+      },
+      "meta": {
+        "hit": 19,
+        "n": 19
+      },
+      "vlm": {
+        "hit": 1,
+        "n": 19
+      },
+      "recovered": {
+        "hit": 0,
+        "n": 19
+      },
+      "medianLog10Lr": -0.97
+    },
+    "B5": {
+      "n": 18,
+      "ours": {
+        "hit": 0,
+        "n": 18
+      },
+      "meta": {
+        "hit": 18,
+        "n": 18
+      },
+      "vlm": {
+        "hit": 4,
+        "n": 18
+      },
+      "recovered": {
+        "hit": 0,
+        "n": 18
+      },
+      "medianLog10Lr": -0.97
+    },
+    "B6": {
+      "n": 15,
+      "ours": {
+        "hit": 0,
+        "n": 15
+      },
+      "meta": {
+        "hit": 15,
+        "n": 15
+      },
+      "vlm": {
+        "hit": 2,
+        "n": 15
+      },
+      "recovered": {
+        "hit": 0,
+        "n": 15
+      },
+      "medianLog10Lr": 0.2
+    },
+    "T1": {
+      "n": 19,
+      "ours": {
+        "hit": 19,
+        "n": 19
+      },
+      "meta": {
+        "hit": 19,
+        "n": 19
+      },
+      "vlm": {
+        "hit": 1,
+        "n": 19
+      },
+      "recovered": {
+        "hit": 19,
+        "n": 19
+      },
+      "medianLog10Lr": 2.81
+    },
+    "T2": {
+      "n": 19,
+      "ours": {
+        "hit": 19,
+        "n": 19
+      },
+      "meta": {
+        "hit": 19,
+        "n": 19
+      },
+      "vlm": {
+        "hit": 1,
+        "n": 19
+      },
+      "recovered": {
+        "hit": 19,
+        "n": 19
+      },
+      "medianLog10Lr": 5.39
+    },
+    "T3": {
+      "n": 19,
+      "ours": {
+        "hit": 19,
+        "n": 19
+      },
+      "meta": {
+        "hit": 19,
+        "n": 19
+      },
+      "vlm": {
+        "hit": 2,
+        "n": 19
+      },
+      "recovered": {
+        "hit": 19,
+        "n": 19
+      },
+      "medianLog10Lr": 2.77
+    },
+    "T4": {
+      "n": 15,
+      "ours": {
+        "hit": 14,
+        "n": 15
+      },
+      "meta": {
+        "hit": 15,
+        "n": 15
+      },
+      "vlm": {
+        "hit": 1,
+        "n": 15
+      },
+      "recovered": {
+        "hit": 14,
+        "n": 15
+      },
+      "medianLog10Lr": 1.11
+    },
+    "T5": {
+      "n": 18,
+      "ours": {
+        "hit": 17,
+        "n": 18
+      },
+      "meta": {
+        "hit": 18,
+        "n": 18
+      },
+      "vlm": {
+        "hit": 3,
+        "n": 18
+      },
+      "recovered": {
+        "hit": 15,
+        "n": 18
+      },
+      "medianLog10Lr": 4.12
+    },
+    "T6": {
+      "n": 17,
+      "ours": {
+        "hit": 17,
+        "n": 17
+      },
+      "meta": {
+        "hit": 17,
+        "n": 17
+      },
+      "vlm": {
+        "hit": 2,
+        "n": 17
+      },
+      "recovered": {
+        "hit": 17,
+        "n": 17
+      },
+      "medianLog10Lr": 2.81
+    },
+    "T7": {
+      "n": 13,
+      "ours": {
+        "hit": 0,
+        "n": 13
+      },
+      "meta": {
+        "hit": 13,
+        "n": 13
+      },
+      "vlm": {
+        "hit": 1,
+        "n": 13
+      },
+      "recovered": {
+        "hit": 0,
+        "n": 13
+      },
+      "medianLog10Lr": -0.97
+    },
+    "none": {
+      "n": 75,
+      "ours": {
+        "hit": 0,
+        "n": 75
+      },
+      "meta": {
+        "hit": 75,
+        "n": 75
+      },
+      "vlm": {
+        "hit": 10,
+        "n": 73
+      },
+      "recovered": {
+        "hit": 0,
+        "n": 75
+      },
+      "medianLog10Lr": -0.97
+    }
+  }
+}

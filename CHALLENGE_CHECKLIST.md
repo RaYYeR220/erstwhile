@@ -42,7 +42,7 @@ Each line of the SLAY HACKS 2026 judging criteria, with the file, page or comman
 | What is asked | Evidence |
 |---|---|
 | Models, APIs and frameworks used | Adaption Labs: hosted `gemma-4-26b-a4b-it` transcribes ledgers under a strict JSON schema, `gemma-4-31b-it` drafts the examiner's narrative and is the transcription fallback (`packages/ai/src/*`, `apps/web/src/app/api/v1/extract`, `narrate`). |
-| Privacy | Names, account numbers and identifiers are masked in the browser before any text is sent; the file itself is never sent for analysis (`packages/ai/src/mask.ts`, tests in `packages/ai/test`). |
+| Privacy | Account and ID numbers, contact details and labelled names are masked in the browser before any text is sent (an unlabelled name is not, as README "Honest limits" says); the file itself is never sent for analysis (`packages/ai/src/mask.ts`, tests in `packages/ai/test`). |
 | The model cannot invent evidence | A figure counts only if it is printed in the tokens the model cites (`groundLedger`, `packages/engine/test/ledger.test.ts`). The arithmetic is deterministic. |
 | The model cannot decide the outcome | The conclusion is computed from the likelihood ratio; the narrative is rejected if any sentence is uncited, uses categorical words or states a conclusion (`packages/engine/src/report/validate.ts`). |
 | Failure is safe | A detector that fails can never make the evaluation favour the original; a model that is down leaves the offline examination intact. |
