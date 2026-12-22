@@ -1,3 +1,4 @@
+/// <reference path="./pdfjs-worker.d.ts" />
 type PdfjsModule = typeof import('pdfjs-dist');
 
 let modulePromise: Promise<PdfjsModule> | null = null;
