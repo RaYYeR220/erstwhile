@@ -1,6 +1,6 @@
 import * as ed from '@noble/ed25519';
 import type { CustodyEntry } from '../custody/chain';
-import type { AnalysisResult, Calibration, Evaluation, Finding, RecoveredValue, UpdateKind } from '../types';
+import type { AnalysisResult, Calibration, Evaluation, Finding, LedgerExtraction, RecoveredValue, UpdateKind } from '../types';
 import { canonicalJson } from '../util/canonical';
 import { sha256Hex } from '../util/hash';
 
@@ -56,6 +56,13 @@ export interface ReportDocument {
   custody: CustodyEntry[];
   /** Where anyone can check this report; part of the sealed content. */
   verifyUrl: string | null;
+  /**
+   * The ledger transcription the arithmetic and date checks used, when one was
+   * supplied from outside the engine (a language model run by the examiner).
+   * Its values were grounded on the printed page; it is included so a reader can
+   * see exactly what the semantic findings rest on.
+   */
+  ledger: { suppliedBy: 'examiner'; sha256: string; rows: number; transcription: LedgerExtraction } | null;
   seal: ReportSeal | null;
 }
 
@@ -68,6 +75,7 @@ export interface BuildReportInput {
   examiner?: { name?: string; organisation?: string };
   issuedAt?: Date;
   verifyUrl?: string;
+  ledger?: LedgerExtraction | null;
 }
 
 export async function buildReport(input: BuildReportInput): Promise<ReportDocument> {
@@ -100,6 +108,9 @@ export async function buildReport(input: BuildReportInput): Promise<ReportDocume
     limitations: STANDARD_LIMITATIONS,
     custody: input.custody ?? [],
     verifyUrl: input.verifyUrl ?? null,
+    ledger: input.ledger
+      ? { suppliedBy: 'examiner', sha256: await sha256Hex(canonicalJson(input.ledger)), rows: input.ledger.rows.length, transcription: input.ledger }
+      : null,
     seal: null,
   };
 }

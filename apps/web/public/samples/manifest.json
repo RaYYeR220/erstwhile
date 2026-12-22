@@ -1,0 +1,9 @@
+[
+  { "id": "aravalli-statement", "file": "aravalli-statement.pdf", "title": "Bank statement, salary credit", "kind": "Bank statement", "note": "Edited in a desktop PDF editor and saved over the original." },
+  { "id": "salary-slip", "file": "salary-slip.pdf", "title": "Salary slip, one allowance", "kind": "Salary slip", "note": "A figure covered with a white box and retyped." },
+  { "id": "marksheet", "file": "marksheet.pdf", "title": "Marksheet, one subject", "kind": "Marksheet", "note": "A typewriter-style comment placed over a mark." },
+  { "id": "signed-invoice", "file": "signed-invoice.pdf", "title": "Digitally signed invoice", "kind": "Invoice", "note": "Changed after the issuer signed it." },
+  { "id": "certificate", "file": "certificate.pdf", "title": "Degree certificate, CGPA", "kind": "Certificate", "note": "Edited and re-saved through an online editor." },
+  { "id": "reprinted-statement", "file": "reprinted-statement.pdf", "title": "Re-printed bank statement", "kind": "Bank statement", "note": "Edited at the source and printed to a fresh PDF: no edit history at all." },
+  { "id": "countersigned-statement", "file": "countersigned-statement.pdf", "title": "Countersigned bank statement", "kind": "Bank statement", "note": "Genuine: signed, then countersigned. Nothing altered." }
+]

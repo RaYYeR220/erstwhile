@@ -29,6 +29,16 @@ function projection(findings: Finding[]) {
   }));
 }
 
+export const SERVICE_ACTOR = 'erstwhile-seal-service';
+
+function validateLedgerShape(l: LedgerExtraction): void {
+  const ok =
+    l && Array.isArray(l.rows) && Array.isArray(l.totals) && l.rows.length <= 2000 && l.totals.length <= 200 &&
+    l.rows.every((r) => Array.isArray(r.sourceRunIdx) && r.sourceRunIdx.length <= 64 && typeof r.description === 'string' && r.description.length <= 500) &&
+    l.totals.every((t) => typeof t.value === 'number' && Array.isArray(t.sourceRunIdx) && t.sourceRunIdx.length <= 64);
+  if (!ok) throw new SealRefused('The ledger transcription is malformed.');
+}
+
 export class SealRefused extends Error {
   constructor(
     message: string,
@@ -59,6 +69,11 @@ export async function sealReport(input: SealInput): Promise<ReportDocument> {
   if (sha !== draft.evidence?.sha256) throw new SealRefused('The uploaded file is not the file this report describes.');
   const chain = await verifyChain(draft.custody ?? []);
   if (!chain.ok) throw new SealRefused(`Chain of custody is broken at entry ${chain.brokenAt}.`);
+  if ((draft.custody ?? []).some((c) => c.actor === SERVICE_ACTOR || c.action === 'sign')) {
+    throw new SealRefused('Entries in the examiner\'s custody log may not claim to be the seal service.');
+  }
+  if ((draft.custody ?? []).length > 200) throw new SealRefused('Custody log too long.');
+  if (input.ledger) validateLedgerShape(input.ledger);
 
   const calibration = calibrationFor(input.ledger ? 'model' : 'layout');
   const analysis: AnalysisResult = await analyze(evidence, { calibration, ...(input.ledger ? { ledger: input.ledger } : {}) });
@@ -74,8 +89,21 @@ export async function sealReport(input: SealInput): Promise<ReportDocument> {
     if (!check.ok) narrative = { text: null, model: narrative.model, validated: false, attempts: narrative.attempts, note: 'The narrative did not pass validation at sealing and was withheld.' };
   }
 
-  const log = new CustodyLog(sha, draft.custody ?? []);
-  await log.append({ actor: 'erstwhile-seal-service', action: 'sign', detail: { engine: ENGINE_VERSION, calibration: calibration.version, reexamined: 'true' } });
+  const examinerEntries = draft.custody ?? [];
+  const log = new CustodyLog(sha, examinerEntries);
+  await log.append({
+    actor: SERVICE_ACTOR,
+    action: 'sign',
+    detail: {
+      engine: ENGINE_VERSION,
+      calibration: calibration.version,
+      reexamined: 'true',
+      // Everything before this entry was recorded by the examiner's browser; only this entry is the service's own.
+      examinerEntries: String(examinerEntries.length),
+      examinerChainHead: examinerEntries[examinerEntries.length - 1]?.hash ?? 'none',
+      ledger: input.ledger ? 'supplied by the examiner, grounded on the page' : 'read from table headers by the engine',
+    },
+  });
 
   const report = await buildReport({
     analysis,
@@ -89,6 +117,7 @@ export async function sealReport(input: SealInput): Promise<ReportDocument> {
     ...(narrative ? { narrative } : {}),
     issuedAt: new Date(),
     verifyUrl: input.verifyUrl,
+    ledger: input.ledger,
   });
   const digest = await reportDigest(report);
   report.seal = { algorithm: 'Ed25519', digest, ...(await signDigest(digest, input.signingKey)) };

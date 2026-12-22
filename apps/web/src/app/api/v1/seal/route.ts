@@ -1,5 +1,5 @@
 import type { LedgerExtraction, ReportDocument } from '@erstwhile/engine';
-import { MAX_UPLOAD_BYTES, signingKey } from '@/lib/server/config';
+import { MAX_UPLOAD_BYTES, publicOrigin, signingKey } from '@/lib/server/config';
 import { allow, bad, tooMany } from '@/lib/server/limit';
 import { SealRefused, sealReport } from '@/lib/server/seal';
 
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   } catch {
     return bad('report or ledger is not valid JSON.');
   }
-  const origin = new URL(req.url).origin;
+  const origin = publicOrigin();
   try {
     const sealed = await sealReport({ evidence: new Uint8Array(await evidence.arrayBuffer()), draft, ledger, signingKey: key, verifyUrl: `${origin}/verify` });
     return Response.json({ report: sealed });

@@ -1,7 +1,7 @@
 import type { RenderBackend, TextRun } from '../types';
 import type { Box } from './matrix';
 import { walkOperatorList, type FontInfo, type PaintEvent } from './paint';
-import { getPdfjs } from './pdfjs';
+import { documentParams, getPdfjs } from './pdfjs';
 
 export interface AnnotationInfo {
   subtype: string;
@@ -81,6 +81,7 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfView> {
       fontExtraProperties: true,
       useSystemFonts: false,
       stopAtErrors: false,
+      ...documentParams(),
   });
   let doc: Awaited<(typeof task)['promise']>;
   try {

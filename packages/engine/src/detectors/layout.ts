@@ -20,6 +20,21 @@ export interface Layout {
   lines: LayoutLine[];
 }
 
+/** Layout of a file's final revision without running the detectors (for ledger extraction). */
+export async function layoutOf(bytes: Uint8Array, maxPages = 40): Promise<Layout> {
+  const { parsePdf } = await import('../bytes/revisions');
+  const { createContext } = await import('./context');
+  const parsed = await parsePdf(bytes);
+  const ctx = createContext(bytes, parsed, maxPages);
+  try {
+    const pages = (await ctx.open(ctx.last)).pageCount;
+    ctx.pages = Array.from({ length: Math.min(pages, maxPages) }, (_, i) => i + 1);
+    return await buildLayout(ctx);
+  } finally {
+    await ctx.dispose();
+  }
+}
+
 /** Reading-order lines of the text a reader sees, across the analysed pages. */
 export async function buildLayout(ctx: DetectorContext): Promise<Layout> {
   const runs: TextRun[] = [];

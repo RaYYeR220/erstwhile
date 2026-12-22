@@ -29,3 +29,9 @@ export function adaptionKey(): string | null {
 }
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+
+/** Canonical public origin printed into sealed reports; never taken from request headers. */
+export function publicOrigin(): string {
+  const o = process.env.ERSTWHILE_PUBLIC_ORIGIN?.trim();
+  return o && /^https?:\/\/[\w.-]+(?::\d+)?$/.test(o) ? o : 'https://erstwhile.vercel.app';
+}
