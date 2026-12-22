@@ -34,3 +34,4 @@ mockups/
 design-ref/
 variants/
 corpus/keys/*.pem
+apps/web/.playwright-mcp/
