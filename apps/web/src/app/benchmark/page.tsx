@@ -6,7 +6,7 @@ import './benchmark.css';
 export const metadata = { title: 'Benchmark · Erstwhile' };
 
 type Rate = { hit: number; n: number };
-type Headline = { test: { altered: number; original: number }; ours: { tpr: Rate; fpr: Rate }; metadataBaseline: { tpr: Rate; fpr: Rate }; vlmBaseline: { tpr: Rate; fpr: Rate }; originalsRecovered: Rate; byVariant: Record<string, { n: number; ours: Rate; recovered: Rate; medianLog10Lr: number | null }> };
+type Headline = { test: { altered: number; original: number }; ours: { tpr: Rate; fpr: Rate }; metadataBaseline: { tpr: Rate; fpr: Rate }; vlmBaseline: { tpr: Rate; fpr: Rate }; originalsRecovered: Rate; arithmetic?: { reprinted: Rate; genuine: Rate }; byVariant: Record<string, { n: number; ours: Rate; recovered: Rate; medianLog10Lr: number | null }> };
 const f = (r?: Rate) => (r && r.n ? `${r.hit} / ${r.n}` : '–');
 const p = (r?: Rate) => (r && r.n ? `${((100 * r.hit) / r.n).toFixed(1)}%` : '');
 
@@ -51,6 +51,21 @@ export default function Benchmark() {
             </table>
             <p className="bp-note">Flagged means the likelihood ratio favours alteration and exceeds 10 (ENFSI “moderate support” or stronger). Recovered means the exact original string of the altered field was read back out of the file.</p>
 
+            {M?.arithmetic && L.arithmetic && (
+              <>
+                <h2>What model assistance adds, and what it costs</h2>
+                <table className="bp-t">
+                  <thead><tr><th></th><th>Offline</th><th>Model reads the ledger</th></tr></thead>
+                  <tbody>
+                    <tr><td>Arithmetic break found in a re-printed document (no edit history at all)</td><td>{f(L.arithmetic.reprinted)}</td><td>{f(M.arithmetic.reprinted)}</td></tr>
+                    <tr><td>Arithmetic finding raised on a genuine document</td><td>{f(L.arithmetic.genuine)}</td><td>{f(M.arithmetic.genuine)}</td></tr>
+                    <tr><td>Comment laid over a figure, flagged</td><td>{f(L.byVariant.T4?.ours)}</td><td>{f(M.byVariant.T4?.ours)}</td></tr>
+                  </tbody>
+                </table>
+                <p className="bp-note">The model finds the broken sum in more re-printed documents without raising a single false one, and the examiner sees each break as a finding. Weighed with everything else it is not enough to flag a re-print: every structural group is silent on such a file, and that silence counts against alteration. The model&rsquo;s reading also costs detections of comment overlays, because the text under the comment still adds up and a consistent ledger counts as evidence for the original. Both effects are shown here rather than tuned away; the offline figures are the ones to hold Erstwhile to.</p>
+              </>
+            )}
+
             <h2>By technique</h2>
             <table className="bp-t">
               <thead><tr><th>Document</th><th>n</th><th>Flagged, offline</th>{M && <th>Flagged, with model ledger</th>}<th>Recovered</th><th>Median log₁₀ LR</th></tr></thead>
@@ -70,7 +85,7 @@ export default function Benchmark() {
         )}
 
         <h2>How the evidence is weighed</h2>
-        <p className="bp-p">Each group of detectors reports one outcome, fired or silent. Its likelihood ratio is the probability of that outcome among altered documents divided by its probability among genuine ones, measured on the calibration half with +½ smoothing. Groups are multiplied as independent lines of evidence, the product is capped at 10⁶ in either direction, and it is stated on the ENFSI verbal scale: 1–10 weak, 10–100 moderate, 100–1,000 moderately strong, 1,000–10,000 strong, 10,000–1,000,000 very strong.</p>
+        <p className="bp-p">Each group of detectors reports one outcome, fired or silent. Its likelihood ratio is the probability of that outcome among altered documents divided by its probability among genuine ones, measured on the calibration half with +½ smoothing. Groups are multiplied as independent lines of evidence, with one exception: a document produced afresh (edited at its source and printed again) silences every structural group at once, so when all four are silent their silence is weighed once, at the rate measured for that pattern. The product is capped at 10⁶ in either direction and stated on the ENFSI verbal scale: 2–10 weak, 10–100 moderate, 100–1,000 moderately strong, 1,000–10,000 strong, 10,000–1,000,000 very strong; between ½ and 2 the findings support neither proposition.</p>
         {(['layout', 'model'] as const).map((mode) => (
           <div key={mode}>
             <h3 className="bp-h3">{mode === 'layout' ? 'Calibration, offline' : 'Calibration, with a model-read ledger'} <code>{CALIBRATIONS[mode].version}</code></h3>
@@ -80,6 +95,10 @@ export default function Benchmark() {
                 {CALIBRATIONS[mode].groups.map((g) => (
                   <tr key={g.id}><td>{g.id.replace('-', ' ')}</td><td>{g.tp} / {g.tp + g.fn}</td><td>{g.fp} / {g.fp + g.tn}</td><td>{groupLikelihoodRatio(g, true).toPrecision(3)}</td><td>{groupLikelihoodRatio(g, false).toPrecision(3)}</td></tr>
                 ))}
+                {(() => {
+                  const j = CALIBRATIONS[mode].jointSilence;
+                  return j ? <tr key="joint"><td>all four structural groups silent</td><td>{j.tp} / {j.tp + j.fn}</td><td>{j.fp} / {j.fp + j.tn}</td><td>{groupLikelihoodRatio(j, true).toPrecision(3)}</td><td>– (groups weighed one by one)</td></tr> : null;
+                })()}
               </tbody>
             </table>
           </div>
@@ -88,7 +107,7 @@ export default function Benchmark() {
         <h2>Limits of this benchmark</h2>
         <ul className="bp-ul">
           <li>The documents are generated. Real issuers, real editors and real forgers vary more; real-world rates of each trace will differ from these.</li>
-          <li>Detector groups are treated as independent, which they are not entirely; the cap at 10⁶ bounds how far that can push a conclusion.</li>
+          <li>Apart from the joint silence of the structural groups, detector groups are treated as independent, which they are not entirely; the cap at 10⁶ bounds how far that can push a conclusion.</li>
           <li>A document edited at its source and printed again carries no edit history. Only the arithmetic and date checks can catch it, and only when the edit breaks a sum.</li>
           <li>The corpus generator, the labels and the scripts that produced every figure are in the repository (<code>corpus/</code>, <code>eval/</code>).</li>
         </ul>

@@ -40,6 +40,27 @@ describe('likelihood ratio', () => {
     expect(e.incomplete).toEqual(['D01_incremental_updates']);
   });
 
+  it('states a likelihood ratio between one half and two as supporting neither proposition', () => {
+    expect(enfsiPhrase(1.6)).toMatchObject({ band: 'none', favours: 'neither' });
+    expect(enfsiPhrase(0.7)).toMatchObject({ band: 'none', favours: 'neither' });
+    expect(enfsiPhrase(2).band).toBe('weak');
+    expect(enfsiPhrase(0.4).favours).toBe('original');
+  });
+
+  it('weighs jointly calibrated groups once when all of them are silent', () => {
+    const structural = DETECTOR_GROUPS.filter((g) => g.id !== 'semantics').map((g) => g.id);
+    const withJoint: Calibration = { ...cal, jointSilence: { groups: structural, tp: 10, fn: 90, fp: 90, tn: 10 } };
+    const silent = DETECTOR_GROUPS.flatMap((g) => g.detectors.map((d) => res(d, false)));
+    const e = evaluate(silent, withJoint);
+    const sem = groupLikelihoodRatio({ tp: 90, fn: 10, fp: 1, tn: 99 }, false);
+    expect(e.lr).toBeCloseTo(groupLikelihoodRatio(withJoint.jointSilence!, true) * sem, 10);
+    expect(e.joint?.groups).toEqual(structural);
+    expect(e.groups.filter((g) => g.pooled).map((g) => g.id)).toEqual(structural);
+    // one structural group firing: each group is weighed on its own again
+    silent[0] = res(silent[0]!.detector, true);
+    expect(evaluate(silent, withJoint).joint).toBeUndefined();
+  });
+
   it('treats a group with only skipped members as no evidence', () => {
     const r = DETECTOR_GROUPS.flatMap((g) => g.detectors.map((d) => res(d, false, g.id === 'semantics' ? 'no-ledger' : undefined)));
     expect(evaluate(r, cal).groups.find((g) => g.id === 'semantics')!.lr).toBe(1);

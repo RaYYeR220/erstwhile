@@ -38,6 +38,24 @@ const calibration: Calibration = {
     }
     return { id: g.id, detectors: g.detectors, ...c };
   }),
+  jointSilence: (() => {
+    // the structural groups: everything except the ledger and date checks, which read the content itself
+    const ids = DETECTOR_GROUPS.filter((g) => g.id !== 'semantics').map((g) => g.id);
+    const c = { tp: 0, fn: 0, fp: 0, tn: 0 };
+    for (const l of labels.filter((x) => x.split === 'calib')) {
+      const r = engine.get(l.id);
+      if (!r) continue;
+      const outcomes = DETECTOR_GROUPS.filter((g) => ids.includes(g.id)).map((g) => {
+        const informative = g.detectors.filter((d) => !r.skipped[d]);
+        return informative.length === 0 ? null : informative.some((d) => r.fired[d]);
+      });
+      if (outcomes.some((o) => o === null)) continue;
+      const allSilent = outcomes.every((o) => o === false);
+      if (l.label === 'altered') allSilent ? c.tp++ : c.fn++;
+      else allSilent ? c.fp++ : c.tn++;
+    }
+    return { groups: ids, ...c };
+  })(),
 };
 await writeFile(RESULTS_DIR + `calibration-${mode}.json`, JSON.stringify(calibration, null, 2) + '\n');
 

@@ -75,11 +75,17 @@ export async function analyseCase(c: CaseRecord, opts: AnalyseOptions): Promise<
   if (opts.ai) {
     opts.onStep?.('reading');
     const layout = await layoutOf(bytes);
-    const { text } = formatLines(layout.lines);
+    const masker = new Masker();
+    const { text } = formatLines(layout.lines, masker);
     opts.onStep?.('extracting');
     try {
       const res = await postJson<{ ledger: LedgerExtraction; audit: { model: string; promptSha256: string; responseSha256: string } }>('/api/v1/extract', { text });
-      ledger = res.ledger;
+      // the model saw placeholders; restore the real labels here, in the browser, for the examiner
+      ledger = {
+        ...res.ledger,
+        rows: res.ledger.rows.map((r) => ({ ...r, description: unmask(r.description, masker.map), ...(r.date ? { date: unmask(r.date, masker.map) } : {}) })),
+        totals: res.ledger.totals.map((t) => ({ ...t, label: unmask(t.label, masker.map) })),
+      };
       await appendCustody(c, 'ai-extract', { model: res.audit.model, promptSha256: res.audit.promptSha256, responseSha256: res.audit.responseSha256, sent: 'masked text layer' });
     } catch (err) {
       // Fail closed: without a model reading, the engine still reads ledgers from table headers.

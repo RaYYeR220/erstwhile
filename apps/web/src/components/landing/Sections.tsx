@@ -73,7 +73,7 @@ export function Sections() {
 
       <section className="sec" id="privacy">
         <div className="sec-in two">
-          <div className="sec-h col"><h2>The evidence stays on your machine.</h2><p>The engine runs in the browser. With model assistance on, only the text layer leaves, and only after names, account numbers, IFSC, PAN, Aadhaar, phone numbers, emails and UPI IDs are replaced here. Amounts and dates stay: they are what is under examination. Every value the model returns is checked against the printed page before it counts.</p></div>
+          <div className="sec-h col"><h2>The evidence stays on your machine.</h2><p>The engine runs in the browser. With model assistance on, only the text layer leaves, and only after account numbers, IFSC, PAN, Aadhaar, phone numbers, emails, UPI IDs and labelled names are replaced here. Amounts and dates stay: they are what is under examination. Every value the model returns is checked against the printed page before it counts.</p></div>
           <div className="mask">
             <div className="mask-row"><span className="k">on the page</span><code>Account holder: Meera Joshi · A/c XXXXXXXX4417 · IFSC ARVL0001234</code></div>
             <div className="mask-row"><span className="k">sent</span><code>Account holder: [PERSON_1] [PERSON_2] · A/c [ACCT_1] · IFSC [IFSC_1]</code></div>

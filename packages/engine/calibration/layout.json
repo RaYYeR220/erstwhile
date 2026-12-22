@@ -60,5 +60,17 @@
       "fp": 2,
       "tn": 33
     }
-  ]
+  ],
+  "jointSilence": {
+    "groups": [
+      "revision-history",
+      "typography",
+      "concealment",
+      "provenance"
+    ],
+    "tp": 11,
+    "fn": 109,
+    "fp": 161,
+    "tn": 20
+  }
 }

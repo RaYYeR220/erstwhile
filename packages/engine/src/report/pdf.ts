@@ -205,8 +205,9 @@ export async function renderReportPdf(report: ReportDocument): Promise<Uint8Arra
 
   if (ev) {
     t.heading('How the evidence was weighed');
-    t.text('Each group of related detectors contributes one likelihood ratio, measured on a labelled corpus as P(outcome | altered) / P(outcome | original). Groups are multiplied together.', { size: 9, color: MUTED, gap: 6 });
-    for (const g of ev.groups) t.pair(g.id, `${g.fired ? 'fired' : 'silent'} · LR ${sci(g.lr)}`);
+    t.text('Each group of related detectors contributes one likelihood ratio, measured on a labelled corpus as P(outcome | altered) / P(outcome | original). Groups are multiplied together, except that when every structural group is silent their silence is weighed once, as measured together: a document produced afresh silences them all at once.', { size: 9, color: MUTED, gap: 6 });
+    for (const g of ev.groups) t.pair(g.id, g.pooled ? 'silent · weighed together' : `${g.fired ? 'fired' : 'silent'} · LR ${sci(g.lr)}`);
+    if (ev.joint) t.pair('all structural groups silent', `measured together · LR ${sci(ev.joint.lr)}`);
   }
 
   t.heading('Narrative');

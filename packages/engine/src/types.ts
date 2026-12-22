@@ -108,6 +108,13 @@ export interface Calibration {
   corpusSha256: string;
   split: 'calib';
   groups: CalibrationGroup[];
+  /**
+   * Groups whose silence is calibrated as one observation. A document produced afresh (for example,
+   * edited at its source and printed again) silences them together, so multiplying their separate
+   * silences would overstate the case for the original. tp/fn: altered documents with all of these
+   * groups silent / not; fp/tn: the same among original documents.
+   */
+  jointSilence?: { groups: string[]; tp: number; fn: number; fp: number; tn: number };
 }
 
 export type EnfsiBand =
@@ -125,7 +132,10 @@ export interface Evaluation {
   band: EnfsiBand;
   favours: 'altered' | 'original' | 'neither';
   phrase: string;
-  groups: { id: string; fired: boolean; lr: number }[];
+  /** `pooled`: silent, and weighed as part of `joint` instead of on its own. */
+  groups: { id: string; fired: boolean; lr: number; pooled?: boolean }[];
+  /** Present when the jointly calibrated groups were all silent: their single likelihood ratio. */
+  joint?: { groups: string[]; lr: number };
   /** Detectors that failed on this file. While any did, the evaluation never favours the original. */
   incomplete: DetectorId[];
 }

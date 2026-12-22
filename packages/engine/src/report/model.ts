@@ -14,7 +14,7 @@ export const STANDARD_LIMITATIONS = [
   'A document re-printed to a new PDF after editing loses its edit history; only arithmetic and date checks can still catch it.',
   'Signature checks establish which bytes a signature covers. They do not validate the signer’s certificate chain.',
   'Likelihood ratios come from a labelled corpus of generated documents; real-world base rates of each trace may differ.',
-  'Detector groups are combined as if independent; the combined ratio is capped at 1,000,000 in either direction.',
+  'Detector groups are combined as if independent, except that the silence of all structural groups is weighed once, as measured together; the combined ratio is capped at 1,000,000 in either direction.',
 ];
 
 export interface NarrativeBlock {

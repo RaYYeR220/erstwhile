@@ -86,7 +86,7 @@ export function Workbench() {
             <input type="checkbox" checked={ai} onChange={(e) => { setAi(e.target.checked); localStorage.setItem('erstwhile.ai', e.target.checked ? 'on' : 'off'); }} />
             Model assistance
           </label>
-          <p>{ai ? 'The text layer is masked here (names, account and ID numbers replaced) before a hosted model reads the ledger. The file itself never leaves this browser unless you seal a report.' : 'Fully offline: ledgers are read from table headers only.'}</p>
+          <p>{ai ? 'The text layer is masked here (account and ID numbers, contact details and labelled names replaced) before a hosted model reads the ledger. The file itself never leaves this browser unless you seal a report.' : 'Fully offline: ledgers are read from table headers only.'}</p>
         </div>
 
         <h3>Cases</h3>

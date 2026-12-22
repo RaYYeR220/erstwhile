@@ -9,16 +9,17 @@ const fmt = (lr: number) => {
 export function Weighing({ evaluation }: { evaluation: Evaluation }) {
   return (
     <div className="weigh">
-      {evaluation.groups.map((g) => {
+      {[...evaluation.groups.map((g) => ({ key: g.id, name: g.id.replace('-', ' '), lr: g.lr, note: g.pooled ? 'silent · weighed together' : `${g.fired ? 'fired' : 'silent'} · LR ${fmt(g.lr)}`, joint: false })),
+        ...(evaluation.joint ? [{ key: 'joint', name: 'all structural groups silent', lr: evaluation.joint.lr, note: `measured together · LR ${fmt(evaluation.joint.lr)}`, joint: true }] : [])].map((g) => {
         const e = Math.max(-3, Math.min(3, Math.log10(g.lr)));
         return (
-          <div key={g.id} className="weigh-row">
-            <span className="weigh-name">{g.id.replace('-', ' ')}</span>
+          <div key={g.key} className={`weigh-row${g.joint ? ' joint' : ''}`}>
+            <span className="weigh-name">{g.name}</span>
             <span className="weigh-bar">
               <span className="weigh-axis" />
               <span className={`weigh-fill ${e >= 0 ? 'alt' : 'orig'}`} style={e >= 0 ? { left: '50%', width: `${(e / 3) * 50}%` } : { right: '50%', width: `${(-e / 3) * 50}%` }} />
             </span>
-            <span className="weigh-lr">{g.fired ? 'fired' : 'silent'} · LR {fmt(g.lr)}</span>
+            <span className="weigh-lr">{g.note}</span>
           </div>
         );
       })}
