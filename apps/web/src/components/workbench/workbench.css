@@ -109,7 +109,7 @@
 .mark.on { box-shadow: 0 0 0 3px color-mix(in srgb, var(--alt) 25%, transparent); }
 .mark span { display: none; }
 .mark.on span, .mark:hover span { display: block; }
-.changed { position: absolute; outline: 1.5px dashed var(--orig); outline-offset: 2px; pointer-events: none; }
+.changed { position: absolute; outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 2px; box-shadow: 0 0 0 9px color-mix(in srgb, var(--accent) 18%, transparent); pointer-events: none; }
 
 .findings { display: grid; gap: 14px; }
 .fgroup h4 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 6px; font-weight: 600; }

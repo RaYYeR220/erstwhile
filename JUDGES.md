@@ -16,7 +16,7 @@ Open **Workbench** (`/app`) and click a sample on the left:
 | Salary slip, one allowance | A figure covered by a white box and retyped. The covered text is still in the page and is read back. |
 | Marksheet, one subject | A typewriter-style comment placed over a mark, detected by rendering the page with and without annotations. |
 | Digitally signed invoice | Content changed after the signature: the signature covers revision 0 only. |
-| Degree certificate, CGPA | Re-saved by an online editor: no revision history, but the superseded content is still in the file. |
+| Degree certificate, CGPA | Re-saved in full by an online editor, so there is no revision history; the original CGPA is still in the page, under the white box that hides it. |
 | Re-printed bank statement | Edited at the source and printed again: there is no history at all, so every structural detector is silent. With model assistance on, the ledger check finds the running balance that no longer follows, and the conclusion moves to "the findings do not support one proposition over the other": the break is real, but a file with no history carries little else. Offline, the evaluation leans the other way. |
 | Countersigned bank statement | Genuine. Two signatures and a later update, and the evaluation supports the original. |
 

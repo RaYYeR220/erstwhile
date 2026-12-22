@@ -14,7 +14,7 @@ export { sha256Hex } from './util/hash';
 export { ENGINE_VERSION } from './version';
 export { CustodyLog, verifyChain, type CustodyEntry, type CustodyAction } from './custody/chain';
 export { buildReport, reportDigest, signDigest, verifySeal, publicKeyFor, keyIdFor, QUESTION, STANDARD_LIMITATIONS, REPORT_SCHEMA, type ReportDocument, type ReportSeal, type NarrativeBlock } from './report/model';
-export { renderReportPdf, conclusionSentence } from './report/pdf';
+export { renderReportPdf, conclusionSentence, formatLr } from './report/pdf';
 export { validateNarrative, splitSentences, type NarrativeCheck } from './report/validate';
 export { groundLedger } from './detectors/semantic';
 export { canonicalJson } from './util/canonical';

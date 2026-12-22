@@ -1,9 +1,4 @@
-import type { Evaluation } from '@erstwhile/engine';
-
-const fmt = (lr: number) => {
-  const e = Math.log10(lr);
-  return Math.abs(e) < 3 ? lr.toPrecision(3) : `10^${e.toFixed(1)}`;
-};
+import { formatLr as fmt, type Evaluation } from '@erstwhile/engine';
 
 /** Each group's contribution to the likelihood ratio, on a log scale centred at 1. */
 export function Weighing({ evaluation }: { evaluation: Evaluation }) {

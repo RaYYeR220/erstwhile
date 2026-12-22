@@ -97,9 +97,17 @@ function isIdentifier(s: string): boolean {
 
 const TOTAL_ROW = /total|net|grand|closing|opening|balance|payable|due|subtotal|percent|result|cgpa|sgpa|aggregate/i;
 
+/** "Page 1 of 2": a page number is not a figure, whichever column it happens to sit under. */
+function isPageNumber(r: TextRun, runs: TextRun[]): boolean {
+  const line = runs.filter((o) => o !== r && Math.abs(o.baseline - r.baseline) < 0.4 * r.size);
+  const before = line.filter((o) => o.x < r.x).sort((a, b) => b.x - a.x)[0];
+  const after = line.filter((o) => o.x > r.x).sort((a, b) => a.x - b.x)[0];
+  return (!!before && /^(page|pg\.?|p\.)$/i.test(before.str.trim())) || (!!after && /^of$/i.test(after.str.trim()));
+}
+
 /** Groups numeric runs that share a left or right edge and sit in one vertical block of a table. */
 function columns(runs: TextRun[]): TextRun[][] {
-  const numeric = runs.filter((r) => isNumericToken(r.str) && !isIdentifier(r.str));
+  const numeric = runs.filter((r) => isNumericToken(r.str) && !isIdentifier(r.str) && !isPageNumber(r, runs));
   const cluster = (key: (r: TextRun) => number) => {
     const groups: TextRun[][] = [];
     for (const r of [...numeric].sort((a, b) => key(a) - key(b))) {

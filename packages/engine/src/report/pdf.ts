@@ -141,10 +141,13 @@ export function conclusionSentence(phrase: string, favours: 'altered' | 'origina
   return favours === 'neither' ? `${phrase}.` : `The findings provide ${phrase}.`;
 }
 
-const sci = (lr: number) => {
-  const e = Math.log10(lr);
-  return Math.abs(e) < 3 ? lr.toPrecision(3) : `10^${e.toFixed(1)}`;
-};
+/** A likelihood ratio as an examiner would write it: 4,502 or 1/4,502, three figures in between. */
+export function formatLr(lr: number): string {
+  if (lr >= 1000) return Math.round(lr).toLocaleString('en-US');
+  if (lr <= 0.001) return `1/${Math.round(1 / lr).toLocaleString('en-US')}`;
+  return Number(lr.toPrecision(3)).toString();
+}
+const sci = formatLr;
 
 /** Renders the examiner's report, with the Section 63 certificate annex, as a PDF. */
 export async function renderReportPdf(report: ReportDocument): Promise<Uint8Array> {
@@ -191,7 +194,7 @@ export async function renderReportPdf(report: ReportDocument): Promise<Uint8Arra
   if (report.recovered.length) {
     t.heading('Values recovered from the file');
     for (const r of report.recovered) {
-      t.text(`Page ${r.page}: “${r.before}” → now “${r.after}” (revision ${r.fromRevision} → ${r.toRevision})`, { size: 10, font: fonts.bold, gap: 3 });
+      t.text(`Page ${r.page}: “${r.before}” in revision ${r.fromRevision}, “${r.after}” from revision ${r.toRevision}`, { size: 10, font: fonts.bold, gap: 3 });
     }
   }
 

@@ -51,9 +51,9 @@
     }
   },
   "alteredBands": {
-    "very-strong": 31,
+    "very-strong": 29,
     "moderately-strong": 40,
-    "strong": 24,
+    "strong": 26,
     "original:moderate": 7,
     "none": 8,
     "moderate": 2,
