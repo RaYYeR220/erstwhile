@@ -50,6 +50,16 @@ By technique:
 | Edited at the source and re-printed to a new PDF | 13 | 0 / 13 | 0 / 13 | 0 / 13 |
 
 Benign updates that must not be called alterations (form fill, reviewer markup, countersignature, optimiser re-save, metadata edit, online re-save): 0 / 18, 0 / 18, 0 / 16, 0 / 19, 0 / 18, 0 / 15 flagged.
+
+Lab mode: ledger transcription on the examiner's own machine, held-out 214 documents generated separately from the benchmark corpus (`eval/results/lab-model.json`, `model/`).
+
+| Model | Documents | Valid JSON | Exact row count | Field F1 | F1 after grounding | Arithmetic verdict as gold | Mean time |
+|---|---|---|---|---|---|---|---|
+| Qwen3.5-2B, base | 44 | 65.9% | 2.3% | 0.497 | 0.451 | 38.6% | 45.6 s |
+| [erstwhile-ledger-2b](https://huggingface.co/Rayyer220/erstwhile-ledger-2b): Qwen3.5-2B fine-tuned with Adaption AutoScientist, 1.3 GB, local | 214 | 100.0% | 98.6% | 0.990 | 0.998 | 97.7% | 3.9 s |
+| gemma-4-26b-a4b-it, hosted (Adaption API) | 214 | 100.0% | 72.9% | 0.975 | 0.978 | 98.1% | 4.7 s |
+
+The base model was run on 44 of the held-out documents only: untuned, it often writes until the token limit.
 <!-- results:end -->
 
 ## How it works
@@ -84,7 +94,7 @@ Solid arrows run on every examination, in the browser. Dotted arrows run only wh
 | Examiner's narrative | Adaption-hosted `gemma-4-31b-it` | A draft is kept only if every sentence cites a finding and every number appears in what it cites; categorical words ("forged", "proves") and any conclusion wording are rejected. |
 | Conclusion | none | Computed from the likelihood ratio and fixed to the ENFSI band. |
 | Seal | none | The server re-runs the engine on the evidence and signs only if the findings reproduce. |
-| Lab mode | a small model served on the examiner's machine (`--ai lab`) | Same schema, same grounding; nothing leaves the machine. |
+| Lab mode | [`erstwhile-ledger-2b`](https://huggingface.co/Rayyer220/erstwhile-ledger-2b), Qwen3.5-2B fine-tuned for this transcription with Adaption AutoScientist, served on the examiner's machine (`--ai lab`) | Same prompt, schema and grounding; nothing leaves the machine. Training data, recipe and held-out evaluation in `model/`. |
 
 Everything except the two model calls runs without a network connection, and the benchmark's offline row is the figure to hold Erstwhile to.
 
@@ -140,6 +150,7 @@ pnpm --filter @erstwhile/cli exec erstwhile verify report.pdf --evidence stateme
 | `apps/web` | Landing page, workbench, verification page, HTTP API, MCP over HTTP |
 | `corpus` | Generator of the labelled corpus (genuine documents, seven alteration techniques, six benign controls) |
 | `eval` | Engine runs over the corpus, calibration, baselines and the figures quoted here |
+| `model` | Lab-mode model: training set built from a separate generated corpus (`corpus/gold.py`), AutoScientist runs, GGUF export, held-out evaluation against the base and the hosted model |
 | `docs` | Notes on the Section 63 annex |
 
 ## Honest limits

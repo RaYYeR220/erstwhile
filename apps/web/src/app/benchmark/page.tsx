@@ -84,6 +84,28 @@ export default function Benchmark() {
           </>
         )}
 
+        {site.lab && (() => {
+          type LabRow = { model: string; documents: number; jsonValid: number; rowCountAccuracy: number; fieldF1: number; groundedFieldF1: number; arithmeticVerdictAgreement: number; meanLatencyMs: number } | null;
+          const lab = site.lab as { heldOut: number; base: LabRow; tuned: LabRow; hosted: LabRow };
+          const pc = (x: number) => `${(100 * x).toFixed(1)}%`;
+          const rows: [string, LabRow][] = [['Qwen3.5-2B, base', lab.base], ['erstwhile-ledger-2b: Qwen3.5-2B fine-tuned with Adaption AutoScientist, runs locally (1.3 GB)', lab.tuned], ['gemma-4-26b-a4b-it, hosted by Adaption', lab.hosted]];
+          return (
+            <>
+              <h2>Lab mode: a model on the examiner&rsquo;s own machine</h2>
+              <p className="bp-p">For a laboratory that cannot send even masked text out, the ledger can be read by a 2-billion-parameter model fine-tuned on the same task and served locally. Held-out: {lab.heldOut} documents generated separately from the benchmark corpus. <a href="https://huggingface.co/Rayyer220/erstwhile-ledger-2b">Weights</a> · <a href="https://github.com/RaYYeR220/erstwhile/tree/main/model">training and evaluation</a></p>
+              <table className="bp-t">
+                <thead><tr><th>Model</th><th>Documents</th><th>Valid JSON</th><th>Exact row count</th><th>Field F1</th><th>F1 after grounding</th><th>Arithmetic as gold</th><th>Mean time</th></tr></thead>
+                <tbody>
+                  {rows.filter(([, r]) => r).map(([name, r]) => (
+                    <tr key={name} className={r === lab.tuned ? 'us' : ''}><td>{name}</td><td>{r!.documents}</td><td>{pc(r!.jsonValid)}</td><td>{pc(r!.rowCountAccuracy)}</td><td>{r!.fieldF1.toFixed(3)}</td><td>{r!.groundedFieldF1.toFixed(3)}</td><td>{pc(r!.arithmeticVerdictAgreement)}</td><td>{(r!.meanLatencyMs / 1000).toFixed(1)} s</td></tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="bp-note">The untuned base model was run on {lab.base?.documents} of the held-out documents only: it often writes until the token limit. All documents here are generated; nothing in this table was measured on real files.</p>
+            </>
+          );
+        })()}
+
         <h2>How the evidence is weighed</h2>
         <p className="bp-p">Each group of detectors reports one outcome, fired or silent. Its likelihood ratio is the probability of that outcome among altered documents divided by its probability among genuine ones, measured on the calibration half with +½ smoothing. Groups are multiplied as independent lines of evidence, with one exception: a document produced afresh (edited at its source and printed again) silences every structural group at once, so when all four are silent their silence is weighed once, at the rate measured for that pattern. The product is capped at 10⁶ in either direction and stated on the ENFSI verbal scale: 2–10 weak, 10–100 moderate, 100–1,000 moderately strong, 1,000–10,000 strong, 10,000–1,000,000 very strong; between ½ and 2 the findings support neither proposition.</p>
         {(['layout', 'model'] as const).map((mode) => (

@@ -1,0 +1,20 @@
+# Erstwhile lab model: transcribes document ledgers on the examiner's own machine.
+#   ollama create erstwhile-lab -f model/Modelfile
+#   ERSTWHILE_LAB_URL=http://localhost:11434/v1 erstwhile analyze file.pdf --ai lab
+FROM ./erstwhile-ledger-2b-Q4_K_M.gguf
+
+# Trained as one user turn: the extraction instructions, a blank line, then the text layer.
+TEMPLATE """<|im_start|>user
+{{ if .System }}{{ .System }}
+
+{{ end }}{{ .Prompt }}<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+
+"""
+
+PARAMETER temperature 0
+PARAMETER num_ctx 16384
+PARAMETER stop <|im_end|>

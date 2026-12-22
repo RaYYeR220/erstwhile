@@ -8,7 +8,7 @@ const read = async (name: string) => JSON.parse(await readFile(RESULTS_DIR + nam
 const L = await read('headline-layout.json');
 const M = await read('headline-model.json');
 // the lab-model section is rendered once its evaluation is final (eval/results/lab-model.json committed)
-const lab = process.env.WITH_LAB ? await read('lab-model.json') : null;
+const lab = await read('lab-model.json');
 const lines: string[] = [];
 if (L) {
   lines.push(`Held-out half of a labelled corpus: ${L.test.altered} altered and ${L.test.original} genuine documents (calibration on the other half). A document is flagged when the likelihood ratio favours alteration and exceeds 10.`, '');
@@ -36,7 +36,14 @@ if (L) {
   }
   lines.push('', 'Benign updates that must not be called alterations (form fill, reviewer markup, countersignature, optimiser re-save, metadata edit, online re-save): ' + ['B1', 'B2', 'B3', 'B4', 'B5', 'B6'].map((b) => f(L.byVariant[b]?.ours).split(' (')[0]).join(', ') + ' flagged.');
 }
-if (lab) lines.push('', `Lab model (ledger transcription on the examiner's machine): see \`eval/results/lab-model.json\`.`);
+if (lab) {
+  type LabModel = { model: string; documents: number; jsonValid: number; rowCountAccuracy: number; fieldF1: { f1: number }; groundedFieldF1: { f1: number }; arithmeticVerdictAgreement: number; meanLatencyMs: number };
+  const row = (name: string, m?: LabModel) => (m ? `| ${name} | ${m.documents} | ${(100 * m.jsonValid).toFixed(1)}% | ${(100 * m.rowCountAccuracy).toFixed(1)}% | ${m.fieldF1.f1.toFixed(3)} | ${m.groundedFieldF1.f1.toFixed(3)} | ${(100 * m.arithmeticVerdictAgreement).toFixed(1)}% | ${(m.meanLatencyMs / 1000).toFixed(1)} s |` : null);
+  lines.push('', `Lab mode: ledger transcription on the examiner's own machine, held-out ${lab.heldOut.documents} documents generated separately from the benchmark corpus (\`eval/results/lab-model.json\`, \`model/\`).`, '');
+  lines.push('| Model | Documents | Valid JSON | Exact row count | Field F1 | F1 after grounding | Arithmetic verdict as gold | Mean time |', '|---|---|---|---|---|---|---|---|');
+  for (const r of [row('Qwen3.5-2B, base', lab.models.base), row('[erstwhile-ledger-2b](https://huggingface.co/Rayyer220/erstwhile-ledger-2b): Qwen3.5-2B fine-tuned with Adaption AutoScientist, 1.3 GB, local', lab.models.tuned2), row('gemma-4-26b-a4b-it, hosted (Adaption API)', lab.models.hosted)]) if (r) lines.push(r);
+  lines.push('', `The base model was run on ${lab.models.base?.documents} of the held-out documents only: untuned, it often writes until the token limit.`);
+}
 const head: string[] = [];
 if (L) {
   const o = L.ours, mb = L.metadataBaseline;

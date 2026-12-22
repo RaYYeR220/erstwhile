@@ -1,0 +1,13 @@
+{%- set ns = namespace(system='', first=true) -%}
+{%- for m in messages -%}
+{%- if m.role == 'system' -%}{%- set ns.system = ns.system + m.content + '\n\n' -%}{%- endif -%}
+{%- endfor -%}
+{%- for m in messages -%}
+{%- if m.role == 'user' -%}
+{{- '<|im_start|>user\n' + (ns.system if ns.first else '') + m.content + '<|im_end|>\n' -}}
+{%- set ns.first = false -%}
+{%- elif m.role == 'assistant' -%}
+{{- '<|im_start|>assistant\n<think>\n\n</think>\n\n' + m.content + '<|im_end|>\n' -}}
+{%- endif -%}
+{%- endfor -%}
+{%- if add_generation_prompt -%}{{- '<|im_start|>assistant\n<think>\n\n</think>\n\n' -}}{%- endif -%}

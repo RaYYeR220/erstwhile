@@ -708,5 +708,38 @@
         "medianLog10Lr": -1.11
       }
     }
+  },
+  "lab": {
+    "heldOut": 214,
+    "base": {
+      "model": "Qwen3.5-2B (base, no fine-tuning)",
+      "documents": 44,
+      "jsonValid": 0.6591,
+      "rowCountAccuracy": 0.0227,
+      "fieldF1": 0.4966,
+      "groundedFieldF1": 0.4513,
+      "arithmeticVerdictAgreement": 0.3864,
+      "meanLatencyMs": 45624
+    },
+    "tuned": {
+      "model": "erstwhile-ledger-2b: Qwen3.5-2B + AutoScientist SFT, run 2 (LoRA r16, 2 epochs, lr 1e-4), published",
+      "documents": 214,
+      "jsonValid": 1,
+      "rowCountAccuracy": 0.986,
+      "fieldF1": 0.9902,
+      "groundedFieldF1": 0.9975,
+      "arithmeticVerdictAgreement": 0.9766,
+      "meanLatencyMs": 3876
+    },
+    "hosted": {
+      "model": "gemma-4-26b-a4b-it (hosted, Adaption API)",
+      "documents": 214,
+      "jsonValid": 1,
+      "rowCountAccuracy": 0.729,
+      "fieldF1": 0.9749,
+      "groundedFieldF1": 0.9782,
+      "arithmeticVerdictAgreement": 0.9813,
+      "meanLatencyMs": 4683
+    }
   }
 }

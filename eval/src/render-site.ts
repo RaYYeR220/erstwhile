@@ -39,6 +39,12 @@ const site = {
   },
   layout: await read('headline-layout.json'),
   model: await read('headline-model.json'),
+  lab: await (async () => {
+    const l = await read('lab-model.json');
+    if (!l) return null;
+    const pick = (m: Record<string, any> | undefined) => (m ? { model: m.model, documents: m.documents, jsonValid: m.jsonValid, rowCountAccuracy: m.rowCountAccuracy, fieldF1: m.fieldF1.f1, groundedFieldF1: m.groundedFieldF1.f1, arithmeticVerdictAgreement: m.arithmeticVerdictAgreement, meanLatencyMs: m.meanLatencyMs } : null);
+    return { heldOut: l.heldOut.documents, base: pick(l.models.base), tuned: pick(l.models.tuned2), hosted: pick(l.models.hosted) };
+  })(),
 };
 await writeFile(new URL('../../apps/web/src/data/site.json', import.meta.url), JSON.stringify(site, null, 2) + '\n');
 console.log(JSON.stringify(site.sample), site.corpus);

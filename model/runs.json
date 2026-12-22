@@ -1,0 +1,111 @@
+{
+  "datasets": [
+    {
+      "id": "8987ffbf-6a5f-4e63-9832-eb0f77b79c8a",
+      "rows": 1236,
+      "status": "succeeded",
+      "rowCount": 1236,
+      "uploadedAt": "2026-12-22T17:37:29+00:00",
+      "seconds": 11
+    }
+  ],
+  "runs": [
+    {
+      "id": "a0a3d135-798e-47df-a64d-b1153bedbf3e",
+      "dataset": "8987ffbf-6a5f-4e63-9832-eb0f77b79c8a",
+      "model": "Qwen/Qwen3.5-2B",
+      "maxIterations": 1,
+      "status": "succeeded",
+      "startedAt": "2026-12-22T17:37:51+00:00",
+      "last": {
+        "id": "a0a3d135-798e-47df-a64d-b1153bedbf3e",
+        "dataset_id": "8987ffbf-6a5f-4e63-9832-eb0f77b79c8a",
+        "model": "Qwen/Qwen3.5-2B",
+        "status": "succeeded",
+        "created_at": "2026-12-22T17:37:51.648000Z",
+        "completed_at": "2026-12-22T17:54:54.320000Z",
+        "iterations_completed": 1.0,
+        "max_iterations": 1.0,
+        "target_win_rate": 0.7,
+        "best_win_rate": 0.9764,
+        "training_method": "instruction",
+        "best_hyperparams": {
+          "training_type": "lora",
+          "n_epochs": 1.0,
+          "learning_rate": 5e-05,
+          "batch_size": "max",
+          "lora_r": 16.0,
+          "lora_alpha": 32.0,
+          "lora_dropout": 0.0,
+          "lora_trainable_modules": "k_proj,up_proj,o_proj,q_proj,down_proj,v_proj,gate_proj",
+          "lr_scheduler_type": "cosine",
+          "min_lr_ratio": 0.1,
+          "scheduler_num_cycles": 0.5,
+          "warmup_ratio": 0.03,
+          "max_grad_norm": 1.0,
+          "weight_decay": 0.0,
+          "train_on_inputs": false
+        },
+        "column_mapping": {
+          "prompt": "original_prompt",
+          "completion": "original_completion"
+        },
+        "download_available": true,
+        "score_metric": "win_rate"
+      },
+      "finishedAt": "2026-12-22T17:55:27+00:00",
+      "checkpoint": "checkpoints/a0a3d135-798e-47df-a64d-b1153bedbf3e",
+      "hyperparams": "recommended"
+    },
+    {
+      "id": "8ecd416a-b4c6-4ddc-9d99-c034f56b488b",
+      "dataset": "8987ffbf-6a5f-4e63-9832-eb0f77b79c8a",
+      "model": "Qwen/Qwen3.5-2B",
+      "maxIterations": 1,
+      "hyperparams": {
+        "n_epochs": 2.0,
+        "learning_rate": 0.0001
+      },
+      "status": "succeeded",
+      "startedAt": "2026-12-22T18:02:13+00:00",
+      "finishedAt": "2026-12-22T18:20:59+00:00",
+      "last": {
+        "id": "8ecd416a-b4c6-4ddc-9d99-c034f56b488b",
+        "dataset_id": "8987ffbf-6a5f-4e63-9832-eb0f77b79c8a",
+        "model": "Qwen/Qwen3.5-2B",
+        "status": "succeeded",
+        "created_at": "2026-12-22T18:02:13.287000Z",
+        "completed_at": "2026-12-22T18:19:16.297000Z",
+        "iterations_completed": 1.0,
+        "max_iterations": 1.0,
+        "target_win_rate": 0.7,
+        "best_win_rate": 0.9961,
+        "training_method": "instruction",
+        "best_hyperparams": {
+          "training_type": "lora",
+          "n_epochs": 2.0,
+          "learning_rate": 0.0001,
+          "batch_size": "max",
+          "lora_r": 16.0,
+          "lora_alpha": 32.0,
+          "lora_dropout": 0.0,
+          "lora_trainable_modules": "k_proj,up_proj,o_proj,q_proj,down_proj,v_proj,gate_proj",
+          "lr_scheduler_type": "cosine",
+          "min_lr_ratio": 0.1,
+          "scheduler_num_cycles": 0.5,
+          "warmup_ratio": 0.03,
+          "max_grad_norm": 1.0,
+          "weight_decay": 0.0,
+          "train_on_inputs": false
+        },
+        "column_mapping": {
+          "prompt": "original_prompt",
+          "completion": "original_completion"
+        },
+        "download_available": true,
+        "score_metric": "win_rate"
+      },
+      "checkpoint": "checkpoints/8ecd416a-b4c6-4ddc-9d99-c034f56b488b"
+    }
+  ]
+}

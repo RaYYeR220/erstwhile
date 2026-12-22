@@ -1,0 +1,4 @@
+data/*
+!data/sample.jsonl
+checkpoints/
+.cache/
