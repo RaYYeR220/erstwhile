@@ -105,8 +105,18 @@ export const MAX_EXTRACT_CHARS = 200_000;
  * Extraction from a text layer that was formatted and masked on the examiner's
  * machine (`formatLines`), so the server never sees the unmasked document.
  */
-export async function extractFromText(text: string, provider: Provider): Promise<{ ledger: LedgerExtraction; audit: CallAudit }> {
+export async function extractFromText(text: string, provider: Provider, fallback?: Provider): Promise<{ ledger: LedgerExtraction; audit: CallAudit }> {
   if (text.length > MAX_EXTRACT_CHARS) throw new Error('Text layer too large');
+  try {
+    return await extractOnce(text, provider);
+  } catch (err) {
+    // Constrained decoding occasionally degenerates into whitespace and truncates the JSON; a second model gets one try.
+    if (!fallback || !(err instanceof SyntaxError)) throw err;
+    return extractOnce(text, fallback);
+  }
+}
+
+async function extractOnce(text: string, provider: Provider): Promise<{ ledger: LedgerExtraction; audit: CallAudit }> {
   const res = await provider.complete({
     messages: [
       { role: 'system', content: EXTRACT_SYSTEM },

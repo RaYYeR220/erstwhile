@@ -10,7 +10,7 @@ await log.append({ actor: 'erstwhile-web', action: 'analysis', detail: { engine:
 const draft = await buildReport({ analysis, fileName: 't1.pdf', calibration, custody: log.entries, examiner: { name: 'Test Examiner' } });
 const post = async (d: unknown) => {
   const fd = new FormData();
-  fd.append('evidence', new Blob([bytes], { type: 'application/pdf' }), 't1.pdf');
+  fd.append('evidence', new Blob([bytes as BlobPart], { type: 'application/pdf' }), 't1.pdf');
   fd.append('report', JSON.stringify(d));
   const r = await fetch(`${base}/api/v1/seal`, { method: 'POST', body: fd });
   return { status: r.status, body: await r.json() };
@@ -21,8 +21,8 @@ const keys = await (await fetch(`${base}/api/v1/keys`)).json();
 console.log('local verify', JSON.stringify(await verifySeal(ok.body.report, keys.publicKey)));
 const pdf = await renderReportPdf(ok.body.report);
 const fd = new FormData();
-fd.append('report', new Blob([pdf], { type: 'application/pdf' }), 'report.pdf');
-fd.append('evidence', new Blob([bytes], { type: 'application/pdf' }), 't1.pdf');
+fd.append('report', new Blob([pdf as BlobPart], { type: 'application/pdf' }), 'report.pdf');
+fd.append('evidence', new Blob([bytes as BlobPart], { type: 'application/pdf' }), 't1.pdf');
 console.log('server verify', JSON.stringify(await (await fetch(`${base}/api/v1/verify`, { method: 'POST', body: fd })).json()));
 const tampered = structuredClone(draft);
 tampered.findings = tampered.findings.filter((f) => f.detector !== 'D02_revision_text_diff');
