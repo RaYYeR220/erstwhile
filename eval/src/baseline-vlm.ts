@@ -1,5 +1,4 @@
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
 import { createCanvas } from '@napi-rs/canvas';
 import { openPdf } from '@erstwhile/engine';
 import { nodeRenderBackend } from '@erstwhile/engine/node';
@@ -25,7 +24,8 @@ const SCHEMA = {
   properties: { edited: { type: 'boolean' }, confidence: { type: 'number' }, reason: { type: 'string' } },
 };
 
-const key = process.env.ADAPTION_API_KEY ?? /^ADAPTION_API_KEY=(.*)$/m.exec(await readFile(`${homedir()}/.config/erstwhile/secrets.env`, 'utf8'))![1]!.trim();
+const key = process.env.ADAPTION_API_KEY;
+if (!key) throw new Error('Set ADAPTION_API_KEY');
 const provider = adaptionProvider(key, ADAPTION_MODEL, undefined, 90_000);
 const out = RESULTS_DIR + 'baseline-vlm.jsonl';
 const done = new Set<string>();

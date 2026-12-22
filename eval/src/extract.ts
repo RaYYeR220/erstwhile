@@ -1,5 +1,4 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
 import { buildLayout, parsePdf, sha256Hex, type LedgerExtraction } from '@erstwhile/engine';
 import { createContext } from '../../packages/engine/src/detectors/context';
 import { ADAPTION_EXTRACT_MODEL, ADAPTION_MODEL, adaptionProvider, extractFromText, formatLines, type CallAudit } from '@erstwhile/ai';
@@ -17,10 +16,9 @@ export async function cachedLedger(sha: string): Promise<LedgerExtraction | null
 }
 
 async function apiKey(): Promise<string> {
-  if (process.env.ADAPTION_API_KEY) return process.env.ADAPTION_API_KEY;
-  const m = /^ADAPTION_API_KEY=(.*)$/m.exec(await readFile(`${homedir()}/.config/erstwhile/secrets.env`, 'utf8'));
-  if (!m) throw new Error('ADAPTION_API_KEY missing');
-  return m[1]!.trim();
+  const key = process.env.ADAPTION_API_KEY;
+  if (!key) throw new Error('Set ADAPTION_API_KEY');
+  return key;
 }
 
 if (import.meta.url === `file:///${process.argv[1]!.replace(/\\/g, '/')}` || process.argv[1]!.endsWith('extract.ts')) {

@@ -1,10 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { describe, expect, it } from 'vitest';
 import { analyze, buildLayout } from '@erstwhile/engine';
 import { adaptionProvider, draftNarrative, extractLedger } from '../src/index';
 
-const key = process.env.ADAPTION_API_KEY ?? (() => { try { return /^ADAPTION_API_KEY=(.*)$/m.exec(readFileSync(`${homedir()}/.config/erstwhile/secrets.env`, 'utf8'))?.[1]?.trim(); } catch { return undefined; } })();
+const key = process.env.ADAPTION_API_KEY;
 const fixture = new URL('../../engine/test/spike/whiteout.pdf', import.meta.url);
 
 describe.skipIf(!key || !process.env.ERSTWHILE_LIVE)('live model', () => {
