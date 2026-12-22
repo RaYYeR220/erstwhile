@@ -1,21 +1,21 @@
-.verify-page { max-width: 820px; margin: 0 auto; padding: 72px 24px 96px; color: #16151a; }
+.verify-page { max-width: 820px; margin: 0 auto; padding: 72px 24px 96px; color: #f2f1ee; }
 .verify-page h1 { font-size: 44px; font-weight: 500; letter-spacing: -0.03em; margin: 0 0 12px; }
-.verify-page .lede { color: #6d6b72; font-size: 17px; line-height: 1.5; max-width: 62ch; }
+.verify-page .lede { color: #a4a39f; font-size: 17px; line-height: 1.5; max-width: 62ch; }
 .v-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 28px; }
-.v-drop { display: grid; gap: 4px; padding: 18px; border: 1px dashed color-mix(in srgb, #16151a 28%, transparent); border-radius: 4px; cursor: pointer; }
-.v-drop span { color: #6d6b72; font-size: 13px; }
+.v-drop { display: grid; gap: 4px; padding: 18px; border: 1px dashed rgba(255,255,255,0.2); border-radius: 4px; cursor: pointer; }
+.v-drop span { color: #a4a39f; font-size: 13px; }
 .v-drop.secondary { border-style: dotted; }
-.v-result { margin-top: 28px; padding: 24px; border: 1px solid color-mix(in srgb, #16151a 12%, transparent); border-radius: 4px; }
+.v-result { margin-top: 28px; padding: 24px; border: 1px solid rgba(255,255,255,0.12); border-radius: 4px; }
 .v-result h2 { margin: 0; font-size: 26px; font-weight: 500; }
-.v-result.pass h2 { color: #2f6f5e; }
-.v-result.fail h2 { color: #c2410c; }
-.v-sub { color: #6d6b72; font-size: 13px; margin: 4px 0 16px; }
+.v-result.pass h2 { color: #9ec7b4; }
+.v-result.fail h2 { color: #ffb224; }
+.v-sub { color: #a4a39f; font-size: 13px; margin: 4px 0 16px; }
 .v-result ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .v-result li { display: grid; grid-template-columns: 22px 170px 1fr; gap: 8px; font-size: 14px; }
-.v-result li.ok .v-mark { color: #2f6f5e; }
-.v-result li.no .v-mark { color: #c2410c; }
+.v-result li.ok .v-mark { color: #9ec7b4; }
+.v-result li.no .v-mark { color: #ffb224; }
 .v-label { font-weight: 500; }
-.v-detail { color: #6d6b72; }
-.v-conclusion { margin-top: 18px; font-size: 15px; border-top: 1px solid color-mix(in srgb, #16151a 10%, transparent); padding-top: 14px; }
-.v-error { color: #c2410c; margin-top: 16px; }
+.v-detail { color: #a4a39f; }
+.v-conclusion { margin-top: 18px; font-size: 15px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 14px; }
+.v-error { color: #ffb224; margin-top: 16px; }
 @media (max-width: 700px) { .v-inputs { grid-template-columns: 1fr; } .v-result li { grid-template-columns: 22px 1fr; } .v-detail { grid-column: 2; } }

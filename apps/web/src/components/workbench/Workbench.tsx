@@ -55,6 +55,13 @@ export function Workbench() {
 
   return (
     <div className="bench">
+      <header className="topbar">
+        <a className="brand" href="/">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3.5" y="1.5" width="13" height="17" rx="2.5" stroke="#f2f1ee" strokeWidth="1.4" /><path d="M3.5 12.5h13" stroke="#ffb224" strokeWidth="1.4" /><path d="M6.5 5.5h7M6.5 8.5h5" stroke="#a4a39f" strokeWidth="1.2" strokeLinecap="round" /></svg>
+          Erstwhile
+        </a>
+        <nav><a className="on" href="/app">Workbench</a><a href="/verify">Verify a report</a><a href="/benchmark">Benchmark</a><a href="/#integrate">API &amp; MCP</a></nav>
+      </header>
       <aside className="rail">
         <label
           className={`drop ${dragging ? 'over' : ''}`}
