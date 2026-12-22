@@ -247,7 +247,9 @@ export const editorFingerprint: Detector = {
     for (const rev of ctx.parsed.revisions) {
       const info = rev.index === 0 ? first : await infoAt(ctx.parsed, rev.index);
       const editor = matchEditor(info.Producer) ?? matchEditor(info.Creator);
-      const changed = rev.index > 0 && info.Producer !== undefined && info.Producer !== prevProducer;
+      // A countersignature or form fill legitimately rewrites the producer; only material updates count.
+      const material = rev.updateKinds.some((k) => !BENIGN_KINDS.has(k));
+      const changed = rev.index > 0 && material && info.Producer !== undefined && info.Producer !== prevProducer;
       if (editor) {
         findings.push({
           title: `${editor} wrote revision ${rev.index}`,

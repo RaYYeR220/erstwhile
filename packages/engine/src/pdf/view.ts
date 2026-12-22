@@ -10,6 +10,7 @@ export interface AnnotationInfo {
   fieldType: string | null;
   hasAppearance: boolean;
   backgroundColor: [number, number, number] | null;
+  fieldValue: string | null;
 }
 
 export interface PageView {
@@ -120,6 +121,7 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfView> {
         fieldType: typeof a.fieldType === 'string' ? a.fieldType : null,
         hasAppearance: a.hasAppearance === true,
         backgroundColor: bg && bg.length >= 3 ? [bg[0]!, bg[1]!, bg[2]!] : null,
+        fieldValue: typeof a.fieldValue === 'string' ? a.fieldValue : Array.isArray(a.fieldValue) ? a.fieldValue.join(', ') : null,
       };
     });
     return { number: n, view: page.view.slice(0, 4) as Box, runs, events, annotations };

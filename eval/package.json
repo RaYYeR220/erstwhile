@@ -1,0 +1,25 @@
+{
+  "name": "@erstwhile/eval",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "run": "tsx src/run.ts",
+    "calibrate": "tsx src/calibrate.ts",
+    "baseline:vlm": "tsx src/baseline-vlm.ts",
+    "baseline:meta": "tsx src/baseline-meta.ts",
+    "readme": "tsx src/render-readme.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@erstwhile/ai": "workspace:*",
+    "@erstwhile/engine": "workspace:*",
+    "@napi-rs/canvas": "^1.2.1",
+    "tsx": "^4"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^5.9.3"
+  }
+}

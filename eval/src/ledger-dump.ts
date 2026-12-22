@@ -1,0 +1,14 @@
+import { readFile } from 'node:fs/promises';
+import { parsePdf, buildLayout, heuristicLedger } from '@erstwhile/engine';
+import { createContext } from '../../packages/engine/src/detectors/context';
+import { CORPUS_DIR } from './corpus';
+const id = process.argv[2]!;
+const bytes = new Uint8Array(await readFile(CORPUS_DIR + id + '.pdf'));
+const parsed = await parsePdf(bytes);
+const ctx = createContext(bytes, parsed, 40);
+ctx.pages = Array.from({ length: (await ctx.open(ctx.last)).pageCount }, (_, i) => i + 1);
+const layout = await buildLayout(ctx);
+for (const l of layout.lines.slice(0, Number(process.argv[3] ?? 30))) console.log(l.baseline, '|', l.tokens.map((t) => `${t.str}@${t.x}`).join(' '));
+const led = heuristicLedger(layout);
+console.log(JSON.stringify(led?.rows.slice(0, 6).map((r) => ({ d: r.date, desc: r.description, dr: r.debit, cr: r.credit, bal: r.balance }))));
+await ctx.dispose();

@@ -3,7 +3,7 @@ import { checkArithmetic, groundLedger } from '../src/detectors/semantic';
 import type { Layout } from '../src/detectors/layout';
 import type { LedgerExtraction, TextRun } from '../src/types';
 
-const run = (str: string): TextRun => ({ page: 1, str, x: 0, y: 0, w: 10, h: 10, baseline: 0, size: 10, fontKey: 'f', fontName: 'F', subsetTag: null, embedded: true, renderMode: 0, fill: [0, 0, 0], paintIndex: 0 });
+const run = (str: string): TextRun => ({ page: 1, str, x: 0, y: 0, w: 10, h: 10, baseline: 0, size: 10, fontKey: 'f', fontName: 'F', subsetTag: null, embedded: true, renderMode: 0, fill: [0, 0, 0], paintIndex: 0, spacing: 1 });
 const layout: Layout = { runs: ['12,400.00', '82,000.00', '44,400.00'].map(run), lines: [] };
 
 describe('ledger arithmetic', () => {

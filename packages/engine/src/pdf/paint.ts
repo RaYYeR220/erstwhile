@@ -51,6 +51,11 @@ interface PendingToken {
   paintIndex: number;
   /** True when the token was closed by a space or a wide kerning gap. */
   closedByBreak: boolean;
+  /** Advance the font's own metrics predict, and the advance actually applied (text space). */
+  natural: number;
+  actual: number;
+  /** Which BT…ET text object drew it; words are only joined within one. */
+  textObject: number;
 }
 
 export interface PaintResult {
@@ -111,6 +116,7 @@ export function walkOperatorList(
   let tm: Matrix = IDENTITY;
   let tlm: Matrix = IDENTITY;
   let paintIndex = 0;
+  let textObject = 0;
   let pending: PendingToken | null = null;
   const tokens: PendingToken[] = [];
 
@@ -135,6 +141,7 @@ export function walkOperatorList(
       if (typeof g === 'number') {
         const tx = (-g / 1000) * gs.fontSize * gs.hScale;
         if (-g / 1000 > 0.25) flush(true);
+        else if (pending) (pending as PendingToken).actual += tx;
         tm = multiply([1, 0, 0, 1, tx, 0], tm);
         continue;
       }
@@ -165,9 +172,14 @@ export function walkOperatorList(
             renderMode: gs.renderMode,
             paintIndex: paintIndex++,
             closedByBreak: false,
+            natural: 0,
+            actual: 0,
+            textObject,
           };
         }
         pending.chars += ch;
+        pending.natural += w * gs.fontSize;
+        pending.actual += tx;
         pending.points.push(up(0.8), down(0.2), origin, endPt);
         pending.end = endPt;
       }
@@ -215,6 +227,7 @@ export function walkOperatorList(
       case 'beginText':
         tm = IDENTITY;
         tlm = IDENTITY;
+        textObject++;
         break;
       case 'setFont':
         gs.font = String(args[0] ?? '');
@@ -311,6 +324,7 @@ export function walkOperatorList(
       renderMode: t.renderMode,
       fill: t.fill,
       paintIndex: t.paintIndex,
+      spacing: t.natural > 0 ? t.actual / t.natural : 1,
     };
     events.push({ kind: 'text', runIndex: runs.length, bbox: box, paintIndex: t.paintIndex });
     runs.push(run);
@@ -332,9 +346,12 @@ function mergeTokens(tokens: PendingToken[]): PendingToken[] {
       prev.renderMode === t.renderMode &&
       prev.fill.join() === t.fill.join() &&
       Math.abs(prev.baseline - t.baseline) < 0.05 * t.size &&
+      prev.textObject === t.textObject &&
       Math.abs(t.start[0] - prev.end[0]) < 0.15 * t.size
     ) {
       prev.chars += t.chars;
+      prev.natural += t.natural;
+      prev.actual += t.actual;
       prev.points.push(...t.points);
       prev.end = t.end;
       prev.closedByBreak = t.closedByBreak;

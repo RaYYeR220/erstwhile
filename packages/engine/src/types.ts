@@ -62,6 +62,8 @@ export interface TextRun {
   renderMode: number;
   fill: [number, number, number];
   paintIndex: number;
+  /** Applied advance ÷ the advance the font's metrics predict; 1 means no extra tracking or scaling. */
+  spacing: number;
 }
 
 export type EvidenceValue = string | number | boolean | null;

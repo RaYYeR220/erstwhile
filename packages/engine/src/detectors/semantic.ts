@@ -5,7 +5,7 @@ import { isNumericToken, parseAmount, result, type Detector, type DetectorContex
 import { buildLayout, type Layout } from './layout';
 import { runBox } from './visibility';
 
-const DATE = /^(\d{1,2})[-/.](\d{1,2}|[A-Za-z]{3})[-/.](\d{2,4})$|^(\d{4})-(\d{2})-(\d{2})$/;
+const DATE = /^(\d{1,2})[-/. ](\d{1,2}|[A-Za-z]{3,9})[-/. ](\d{2,4})$|^(\d{4})-(\d{2})-(\d{2})$/;
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
 export function parseLedgerDate(s: string | undefined): Date | null {
@@ -14,7 +14,7 @@ export function parseLedgerDate(s: string | undefined): Date | null {
   if (!m) return null;
   if (m[4]) return new Date(Date.UTC(+m[4], +m[5]! - 1, +m[6]!));
   const day = +m[1]!;
-  const month = /^\d+$/.test(m[2]!) ? +m[2]! : MONTHS.indexOf(m[2]!.toLowerCase()) + 1;
+  const month = /^\d+$/.test(m[2]!) ? +m[2]! : MONTHS.indexOf(m[2]!.slice(0, 3).toLowerCase()) + 1;
   let year = +m[3]!;
   if (year < 100) year += 2000;
   if (month < 1 || month > 12 || day < 1 || day > 31) return null;
@@ -28,35 +28,120 @@ const HEADER = {
   balance: /^balance$/i,
 };
 
+interface Tok {
+  i: number;
+  str: string;
+}
+
+/** Joins dates a producer drew as separate words ("01 Oct 2025"). */
+function mergeDates(tokens: Tok[]): Tok[] {
+  const out: Tok[] = [];
+  for (let k = 0; k < tokens.length; k++) {
+    const a = tokens[k]!;
+    const b = tokens[k + 1];
+    const c = tokens[k + 2];
+    if (b && c && /^\d{1,2}$/.test(a.str) && /^[A-Za-z]{3,9}$/.test(b.str) && /^\d{4}$/.test(c.str) && parseLedgerDate(`${a.str} ${b.str} ${c.str}`)) {
+      out.push({ i: a.i, str: `${a.str} ${b.str} ${c.str}` });
+      k += 2;
+    } else {
+      out.push(a);
+    }
+  }
+  return out;
+}
+
+const OPENING = /opening|brought\s*forward|b\/f/i;
+const TOTALISH = /total|closing|opening|brought\s*forward|carried\s*forward/i;
+const isIdent = (s: string) => /\d{6,}/.test(s) && !/[,.]/.test(s);
+
+interface LabelCluster {
+  text: string;
+  x0: number;
+  x1: number;
+}
+
+/** Groups the words of a label line into phrases by the gaps between them. */
+function labelClusters(tokens: Tok[], layout: Layout): LabelCluster[] {
+  const out: LabelCluster[] = [];
+  for (const t of tokens) {
+    const r = layout.runs[t.i]!;
+    const last = out[out.length - 1];
+    if (last && r.x - last.x1 < 1.2 * r.size) {
+      last.text += ` ${t.str}`;
+      last.x1 = r.x + r.w;
+    } else {
+      out.push({ text: t.str, x0: r.x, x1: r.x + r.w });
+    }
+  }
+  return out;
+}
+
 /**
  * Reads a bank-statement ledger straight from the layout when the page has
- * Debit/Credit/Balance headers. Used when no language model is available.
+ * Debit/Credit/Balance headers, alongside or without a language model.
+ * Transactions are dated rows; undated lines only contribute labelled totals,
+ * including summary blocks that print labels on one line and values below.
  */
 export function heuristicLedger(layout: Layout): LedgerExtraction | null {
-  const header = layout.lines.find(
-    (l) => l.tokens.some((t) => HEADER.balance.test(t.str)) && l.tokens.some((t) => HEADER.debit.test(t.str) || HEADER.credit.test(t.str)),
-  );
-  if (!header) return null;
-  const col = (re: RegExp) => {
-    const t = header.tokens.find((tk) => re.test(tk.str));
-    return t ? layout.runs[t.i]! : null;
+  // A table header names Balance to the right of Debit/Credit and is not a summary caption
+  // ("Opening Balance · Total Credits · Total Debits · Closing Balance").
+  const isHeader = (l: (typeof layout.lines)[number]) => {
+    if (l.tokens.some((t) => /^(total|opening|closing)$/i.test(t.str))) return false;
+    const x = (re: RegExp) => {
+      const t = l.tokens.find((tk) => re.test(tk.str));
+      return t ? layout.runs[t.i]!.x : null;
+    };
+    const bal = x(HEADER.balance);
+    const money = [x(HEADER.debit), x(HEADER.credit)].filter((v): v is number => v !== null);
+    return bal !== null && money.length > 0 && money.every((m) => m < bal);
   };
-  const cols = { debit: col(HEADER.debit), credit: col(HEADER.credit), balance: col(HEADER.balance) };
+  const headers = layout.lines.filter(isHeader);
+  const first = headers[0];
+  if (!first) return null;
+  // Each page may print its own column header (and lay the columns out differently).
+  const headerFor = (page: number) => headers.find((h) => h.page === page) ?? (page > first.page ? headers.filter((h) => h.page < page).pop() : undefined);
+  const columnsOf = (header: (typeof layout.lines)[number]) => {
+    const col = (re: RegExp) => {
+      const t = header.tokens.find((tk) => re.test(tk.str));
+      return t ? layout.runs[t.i]! : null;
+    };
+    return { debit: col(HEADER.debit), credit: col(HEADER.credit), balance: col(HEADER.balance) };
+  };
   const centre = (r: { x: number; w: number }) => r.x + r.w / 2;
   const rows: LedgerRow[] = [];
   const totals: LedgerTotal[] = [];
+  let previous: (typeof layout.lines)[number] | null = null;
   for (const line of layout.lines) {
-    if (line.page < header.page || (line.page === header.page && line.baseline >= header.baseline)) continue;
-    const numeric = line.tokens.filter((t) => isNumericToken(t.str) && !parseLedgerDate(t.str));
+    const above = previous;
+    previous = line;
+    const header = headerFor(line.page);
+    if (!header || (header.page === line.page && line.baseline >= header.baseline)) continue;
+    const cols = columnsOf(header);
+    const tokens = mergeDates(line.tokens);
+    const numeric = tokens.filter((t) => isNumericToken(t.str) && !parseLedgerDate(t.str) && !isIdent(t.str));
     if (numeric.length === 0) continue;
-    const words = line.tokens.filter((t) => !isNumericToken(t.str) && !parseLedgerDate(t.str)).map((t) => t.str);
-    const label = words.join(' ');
-    const dateTok = line.tokens.find((t) => parseLedgerDate(t.str));
-    if (!dateTok && /total|closing|opening/i.test(label)) {
+    const words = tokens.filter((t) => !isNumericToken(t.str) && !parseLedgerDate(t.str));
+    const label = words.map((t) => t.str).join(' ');
+    const dateTok = tokens.find((t) => parseLedgerDate(t.str));
+    if (!dateTok) {
+      if (words.length === 0 && above && above.page === line.page) {
+        // A summary block: labels above, values below. Each value takes the label over it.
+        const labels = labelClusters(above.tokens, layout);
+        for (const t of numeric) {
+          const c = centre(layout.runs[t.i]!);
+          const lab =
+            labels.find((l) => c >= l.x0 - 8 && c <= l.x1 + 8) ??
+            [...labels].sort((a, b) => Math.abs((a.x0 + a.x1) / 2 - c) - Math.abs((b.x0 + b.x1) / 2 - c))[0];
+          const value = parseAmount(t.str);
+          if (lab && value !== null && TOTALISH.test(lab.text)) totals.push({ label: lab.text, value, sourceRunIdx: [t.i] });
+        }
+        continue;
+      }
+      if (!TOTALISH.test(label)) continue;
       const last = numeric[numeric.length - 1]!;
       const value = parseAmount(last.str);
       if (value !== null) totals.push({ label, value, sourceRunIdx: [last.i] });
-      if (!/opening/i.test(label)) continue;
+      if (!OPENING.test(label)) continue;
     }
     const row: LedgerRow = { page: line.page, description: label, sourceRunIdx: line.tokens.map((t) => t.i) };
     if (dateTok) row.date = dateTok.str;
@@ -109,7 +194,22 @@ export function checkArithmetic(ledger: LedgerExtraction): Mismatch[] {
       }
       if (r.balance !== undefined) prev = r;
     }
+    const opening = findTotal(totals, /opening|brought/i);
     const closing = findTotal(totals, /closing/i);
+    const creditsTotal = findTotal(totals, /total\s*credit|total\s*deposit/i);
+    const debitsTotal = findTotal(totals, /total\s*debit|total\s*withdraw/i);
+    if (opening && closing && creditsTotal && debitsTotal) {
+      const expected = opening.value + creditsTotal.value - debitsTotal.value;
+      if (!close(expected, closing.value)) {
+        out.push({
+          title: 'Summary does not reconcile',
+          detail: `Opening ${fmt(opening.value)} + credits ${fmt(creditsTotal.value)} − debits ${fmt(debitsTotal.value)} = ${fmt(expected)}, but the closing balance reads ${fmt(closing.value)}.`,
+          expected,
+          stated: closing.value,
+          sourceRunIdx: closing.sourceRunIdx,
+        });
+      }
+    }
     const lastBal = [...rows].reverse().find((r) => r.balance !== undefined)?.balance;
     if (closing && lastBal !== undefined && !close(closing.value, lastBal)) {
       out.push({ title: 'Closing balance disagrees with the last row', detail: `The closing balance reads ${fmt(closing.value)}; the final row's balance is ${fmt(lastBal)}.`, expected: lastBal, stated: closing.value, sourceRunIdx: closing.sourceRunIdx });

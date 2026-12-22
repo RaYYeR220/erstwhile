@@ -90,14 +90,16 @@ function median(values: number[]): number {
   return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 }
 
-/** Shape of a number with digits normalised, so "32,000.00" and "82,000.00" compare as equals. */
-function shape(s: string): string {
-  return s.replace(/\d/g, 'd');
+/** Long digit strings without separators are references and account numbers, not amounts. */
+function isIdentifier(s: string): boolean {
+  return /\d{6,}/.test(s.replace(/[,.]/g, '')) && !/[,.]/.test(s);
 }
 
-/** Groups numeric runs that share a left or right edge into columns. */
+const TOTAL_ROW = /total|net|grand|closing|opening|balance|payable|due|subtotal|percent|result|cgpa|sgpa|aggregate/i;
+
+/** Groups numeric runs that share a left or right edge and sit in one vertical block of a table. */
 function columns(runs: TextRun[]): TextRun[][] {
-  const numeric = runs.filter((r) => isNumericToken(r.str));
+  const numeric = runs.filter((r) => isNumericToken(r.str) && !isIdentifier(r.str));
   const cluster = (key: (r: TextRun) => number) => {
     const groups: TextRun[][] = [];
     for (const r of [...numeric].sort((a, b) => key(a) - key(b))) {
@@ -105,12 +107,39 @@ function columns(runs: TextRun[]): TextRun[][] {
       if (g) g.push(r);
       else groups.push([r]);
     }
-    return groups.filter((g) => g.length >= 4);
+    return groups.flatMap(splitVertically).filter((g) => g.length >= 4);
   };
   const right = cluster((r) => r.x + r.w);
   const left = cluster((r) => r.x);
   const covered = (gs: TextRun[][]) => gs.reduce((n, g) => n + g.length, 0);
   return covered(right) >= covered(left) ? right : left;
+}
+
+/** Splits an x-aligned group where the vertical gap jumps, so a footer never joins a table column. */
+function splitVertically(group: TextRun[]): TextRun[][] {
+  const sorted = [...group].sort((a, b) => b.baseline - a.baseline);
+  if (sorted.length < 3) return [sorted];
+  const gaps = sorted.slice(1).map((r, i) => sorted[i]!.baseline - r.baseline);
+  const typical = median(gaps);
+  const out: TextRun[][] = [[sorted[0]!]];
+  sorted.slice(1).forEach((r, i) => {
+    if (gaps[i]! > Math.max(2.5 * typical, 3 * r.size)) out.push([r]);
+    else out[out.length - 1]!.push(r);
+  });
+  return out;
+}
+
+/** Baseline shared by most of a run's row-mates, when they agree closely. */
+function rowBaseline(mates: TextRun[]): number | null {
+  const counts = new Map<number, number>();
+  for (const m of mates) {
+    const k = Math.round(m.baseline * 10) / 10;
+    counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  const [best] = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  if (!best) return null;
+  const agreeing = mates.filter((m) => Math.abs(m.baseline - best[0]) <= 0.15).length;
+  return agreeing >= 2 ? best[0] : null;
 }
 
 export const runOutliers: Detector = {
@@ -122,33 +151,32 @@ export const runOutliers: Detector = {
       for (const col of columns(runs)) {
         const font = mode(col.map((r) => r.fontName));
         const size = mode(col.map((r) => Math.round(r.size * 10) / 10));
+        const spacingMedian = median(col.map((r) => r.spacing));
         for (const r of col) {
           const reasons: string[] = [];
-          const rowMatesAll = runs.filter((o) => o !== r && Math.abs(o.baseline - r.baseline) < 0.4 * r.size);
+          const mates = runs.filter((o) => o !== r && Math.abs(o.baseline - r.baseline) < 0.4 * r.size);
+          const styledRow = mates.some((o) => TOTAL_ROW.test(o.str));
           // A whole row set in another weight of the same family (a bold totals line) is styling.
-          // A different family is still reported, even across a whole row.
-          const rowStyled =
-            !!font &&
-            fontFamily(r.fontName) === fontFamily(font) &&
-            rowMatesAll.length > 0 &&
-            rowMatesAll.every((o) => o.fontName === r.fontName);
-          if (font && r.fontName !== font && !rowStyled) reasons.push(`font ${r.fontName} where the column uses ${font}`);
-          if (size !== undefined && Math.abs(r.size - size) > 0.3) reasons.push(`size ${r.size.toFixed(2)} vs ${size}`);
-          const rowMates = runs.filter((o) => o !== r && Math.abs(o.baseline - r.baseline) < 0.4 * r.size);
-          if (rowMates.length >= 2) {
-            const offset = r.baseline - median(rowMates.map((o) => o.baseline));
-            if (Math.abs(offset) > Math.max(0.8, 0.06 * r.size)) reasons.push(`baseline ${offset > 0 ? 'raised' : 'lowered'} ${Math.abs(offset).toFixed(2)} pt from its row`);
+          const sameFamilyRow = !!font && fontFamily(r.fontName) === fontFamily(font) && mates.length > 0 && mates.every((o) => o.fontName === r.fontName);
+          if (font && r.fontName !== font && !(styledRow && fontFamily(r.fontName) === fontFamily(font)) && !sameFamilyRow) {
+            reasons.push(`font ${r.fontName} where the column uses ${font}`);
           }
-          const peers = col.filter((o) => o !== r && shape(o.str) === shape(r.str) && o.fontName === r.fontName && Math.abs(o.size - r.size) < 0.05);
-          if (peers.length >= 2) {
-            const expected = median(peers.map((o) => o.w));
-            const dev = Math.abs(r.w - expected) / expected;
-            if (dev > 0.04) reasons.push(`width ${r.w.toFixed(2)} pt vs ${expected.toFixed(2)} pt for the same digit pattern`);
+          if (size !== undefined && Math.abs(r.size - size) > 0.3 && !styledRow) reasons.push(`size ${r.size.toFixed(2)} vs ${size}`);
+          const base = rowBaseline(mates);
+          if (base !== null) {
+            const offset = r.baseline - base;
+            if (Math.abs(offset) > Math.max(0.5, 0.06 * r.size) && Math.abs(offset) < 0.35 * r.size) {
+              reasons.push(`baseline ${offset > 0 ? 'raised' : 'lowered'} ${Math.abs(offset).toFixed(2)} pt from its row`);
+            }
+          }
+          const peers = col.filter((o) => o !== r && o.fontName === r.fontName);
+          if (peers.length >= 3 && Math.abs(r.spacing - spacingMedian) > 0.04 * spacingMedian) {
+            reasons.push(`glyph spacing ${(r.spacing * 100).toFixed(1)}% of the font's metrics vs ${(spacingMedian * 100).toFixed(1)}% in the column`);
           }
           if (reasons.length === 0) continue;
           findings.push({
             title: `“${r.str}” does not match its column`,
-            detail: `On page ${n}, “${r.str}” differs from the ${col.length} other figures in its column: ${reasons.join('; ')}.`,
+            detail: `On page ${n}, “${r.str}” differs from the ${col.length - 1} other figures in its column: ${reasons.join('; ')}.`,
             page: n,
             bbox: runBox(r),
             evidence: {

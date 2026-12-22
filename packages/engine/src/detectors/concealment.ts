@@ -65,6 +65,8 @@ export const overlayAnnotations: Detector = {
       for (const a of page.annotations) {
         if (!COVERING_SUBTYPES.has(a.subtype)) continue;
         if (a.subtype === 'Widget' && a.fieldType === 'Sig') continue;
+        // A transparent form field lets the printed text show through, so it hides nothing.
+        if (a.subtype === 'Widget' && !a.backgroundColor) continue;
         const covered = page.runs.filter((r) => r.str.trim().length >= 2 && coverage(runBox(r), a.rect) >= 0.5);
         if (covered.length === 0) continue;
         findings.push({
