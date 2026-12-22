@@ -4,7 +4,7 @@ import { DETECTORS } from './detectors/index';
 import { buildLayout, type Layout } from './detectors/layout';
 import { PdfOpenError } from './pdf/view';
 import { evaluate } from './score/evaluate';
-import type { AnalysisResult, Calibration, DetectorResult, Finding, LedgerExtraction } from './types';
+import type { AnalysisResult, Calibration, DetectorResult, Finding, LedgerExtraction, RenderBackend } from './types';
 import { sha256Hex } from './util/hash';
 import { ENGINE_VERSION } from './version';
 
@@ -15,6 +15,8 @@ export interface AnalyzeOptions {
   maxPages?: number;
   /** Called before detectors run, so a caller can extract a ledger from the same layout the engine sees. */
   onLayout?: (layout: Layout) => Promise<LedgerExtraction | undefined>;
+  /** Enables pixel-level checks (annotation occlusion); without it those checks use geometry only. */
+  renderBackend?: RenderBackend;
 }
 
 export const DEFAULT_MAX_PAGES = 40;
@@ -41,6 +43,7 @@ export async function analyze(bytes: Uint8Array, opts: AnalyzeOptions = {}): Pro
   if (parsed.encrypted) return { ...base, unsupported: 'encrypted' };
 
   const ctx = createContext(bytes, parsed, maxPages, opts.ledger);
+  if (opts.renderBackend) ctx.renderBackend = opts.renderBackend;
   try {
     let pageCount: number;
     try {

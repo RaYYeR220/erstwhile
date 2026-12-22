@@ -48,7 +48,7 @@ export const LEDGER_SCHEMA = {
 
 export const EXTRACT_SYSTEM = [
   'You transcribe the table of a financial or academic document from its text layer.',
-  'Each token is written as [n]text, where n is its index. Report the indexes of the tokens each value came from in sourceRunIdx.',
+  'Each token is written as [n]text, where n is its index. In sourceRunIdx give only the indexes of the number tokens of that row or total (its debit, credit, balance or value), not the words.',
   'Copy numbers exactly as printed (without thousands separators). Never compute, correct or infer a number that is not printed.',
   'For bank statements: one row per transaction; debit = money out, credit = money in, balance = the running balance printed on that row. Include the opening balance as a row with only a balance.',
   'For salary slips: earnings rows use credit, deduction rows use debit; put gross, total deductions and net pay in totals.',

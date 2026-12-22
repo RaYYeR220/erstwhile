@@ -1,7 +1,7 @@
 import type { ParsedPdf } from '../bytes/revisions';
 import { revisionPrefix } from '../bytes/revisions';
 import { openPdf, type PageView, type PdfView } from '../pdf/view';
-import type { DetectorId, DetectorResult, Finding, LedgerExtraction } from '../types';
+import type { DetectorId, DetectorResult, Finding, LedgerExtraction, RenderBackend } from '../types';
 
 export interface DetectorContext {
   bytes: Uint8Array;
@@ -16,6 +16,8 @@ export interface DetectorContext {
   last: number;
   /** Releases every pdf.js document this context opened. */
   dispose(): Promise<void>;
+  /** Raster backend for checks that must see the page (browser: OffscreenCanvas; Node: @napi-rs/canvas). */
+  renderBackend?: RenderBackend;
 }
 
 export interface Detector {

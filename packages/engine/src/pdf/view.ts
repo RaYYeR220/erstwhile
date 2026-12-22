@@ -35,7 +35,7 @@ export interface PdfView {
   info: Record<string, string>;
   xmp: string | null;
   page(n: number): Promise<PageView>;
-  render(n: number, scale: number, backend: RenderBackend): Promise<RenderedPage>;
+  render(n: number, scale: number, backend: RenderBackend, opts?: { annotations?: boolean }): Promise<RenderedPage>;
   destroy(): Promise<void>;
 }
 
@@ -139,7 +139,7 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfView> {
       }
       return p;
     },
-    async render(n, requestedScale, backend) {
+    async render(n, requestedScale, backend, opts = {}) {
       const page = (await doc.getPage(n)) as unknown as PdfjsPage;
       const unit = page.getViewport({ scale: 1 });
       if (!Number.isFinite(unit.width) || !Number.isFinite(unit.height) || unit.width <= 0 || unit.height <= 0) {
@@ -163,7 +163,8 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfView> {
       const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, width, height);
-      await page.render({ canvas, canvasContext: ctx, viewport, annotationMode: pdfjs.AnnotationMode.ENABLE }).promise;
+      const annotationMode = opts.annotations === false ? pdfjs.AnnotationMode.DISABLE : pdfjs.AnnotationMode.ENABLE;
+      await page.render({ canvas, canvasContext: ctx, viewport, annotationMode }).promise;
       const img = ctx.getImageData(0, 0, width, height);
       return { width, height, scale, view: page.view.slice(0, 4) as Box, data: img.data };
     },

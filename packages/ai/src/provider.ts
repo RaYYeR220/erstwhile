@@ -105,10 +105,13 @@ export function openAiCompatible(opts: {
 }
 
 export const ADAPTION_BASE_URL = 'https://api.prod.adaptionlabs.ai/api/v1';
+/** Narrative drafting: the larger model writes better-grounded prose. */
 export const ADAPTION_MODEL = 'gemma-4-31b-it';
+/** Ledger transcription: the mixture-of-experts model is about three times faster at equal accuracy. */
+export const ADAPTION_EXTRACT_MODEL = 'gemma-4-26b-a4b-it';
 
-export function adaptionProvider(apiKey: string, model = ADAPTION_MODEL, fetchImpl?: typeof fetch): Provider {
-  return openAiCompatible({ id: 'adaption', baseUrl: ADAPTION_BASE_URL, model, apiKey, ...(fetchImpl ? { fetchImpl } : {}) });
+export function adaptionProvider(apiKey: string, model = ADAPTION_MODEL, fetchImpl?: typeof fetch, timeoutMs?: number): Provider {
+  return openAiCompatible({ id: 'adaption', baseUrl: ADAPTION_BASE_URL, model, apiKey, ...(fetchImpl ? { fetchImpl } : {}), ...(timeoutMs ? { timeoutMs } : {}) });
 }
 
 export function labProvider(baseUrl: string, model = 'erstwhile-lab', apiKey?: string, fetchImpl?: typeof fetch): Provider {

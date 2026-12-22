@@ -155,7 +155,12 @@ export const runOutliers: Detector = {
         for (const r of col) {
           const reasons: string[] = [];
           const mates = runs.filter((o) => o !== r && Math.abs(o.baseline - r.baseline) < 0.4 * r.size);
-          const styledRow = mates.some((o) => TOTAL_ROW.test(o.str));
+          // Only a recognised totals row, labelled in its leading cell and with every figure in the
+          // same style, may differ from the column's style.
+          const rowLabel = [...mates].filter((o) => !isNumericToken(o.str)).sort((x, y) => x.x - y.x).slice(0, 2).map((o) => o.str).join(' ');
+          const rowFigures = mates.filter((o) => isNumericToken(o.str));
+          const styledRow =
+            TOTAL_ROW.test(rowLabel) && rowFigures.every((o) => o.fontName === r.fontName && Math.abs(o.size - r.size) < 0.05);
           // A whole row set in another weight of the same family (a bold totals line) is styling.
           const sameFamilyRow = !!font && fontFamily(r.fontName) === fontFamily(font) && mates.length > 0 && mates.every((o) => o.fontName === r.fontName);
           if (font && r.fontName !== font && !(styledRow && fontFamily(r.fontName) === fontFamily(font)) && !sameFamilyRow) {
