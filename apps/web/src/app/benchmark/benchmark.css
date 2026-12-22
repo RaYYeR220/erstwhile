@@ -1,0 +1,23 @@
+.bench-page { min-height: 100svh; }
+.bp-nav { max-width: 1100px; margin: 0 auto; height: 64px; padding: 0 28px; display: flex; align-items: center; justify-content: space-between; }
+.bp-brand { font-weight: 500; font-size: 18px; letter-spacing: -0.03em; text-decoration: none; }
+.bp-nav nav { display: flex; gap: 26px; font-size: 14px; color: var(--ink-2); }
+.bp-nav a { text-decoration: none; }
+.bp { max-width: 1100px; margin: 0 auto; padding: 48px 28px 96px; }
+.bp h1 { font-weight: 500; font-size: 56px; letter-spacing: -0.045em; }
+.bp-lede { margin-top: 14px; color: var(--ink-2); font-size: 17px; line-height: 1.6; max-width: 62em; }
+.bp h2 { margin-top: 64px; font-weight: 500; font-size: 30px; letter-spacing: -0.03em; }
+.bp-h3 { margin-top: 28px; font-weight: 500; font-size: 16px; color: var(--ink-2); }
+.bp-h3 code { font-family: var(--mono); font-size: 12px; color: var(--ink-3); margin-left: 8px; }
+.bp-t { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 14px; }
+.bp-t th { text-align: left; font-weight: 500; color: var(--ink-3); font-size: 12.5px; padding: 0 12px 10px 0; border-bottom: 1px solid var(--line-2); }
+.bp-t td { padding: 11px 12px 11px 0; border-bottom: 1px solid var(--line); color: var(--ink-2); }
+.bp-t td:not(:first-child) { font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+.bp-t tr.us td { color: var(--ink); }
+.bp-t tr.us td:first-child::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); margin-right: 10px; vertical-align: middle; }
+.bp-t tr.gen td:first-child { color: var(--ink-3); }
+.bp-note, .bp-p { margin-top: 14px; color: var(--ink-3); font-size: 14px; line-height: 1.65; max-width: 70em; }
+.bp-p { color: var(--ink-2); font-size: 15.5px; }
+.bp-ul { margin-top: 14px; padding-left: 18px; color: var(--ink-2); line-height: 1.7; font-size: 15px; }
+.bp-ul code { font-family: var(--mono); font-size: 13px; }
+@media (max-width: 760px) { .bp h1 { font-size: 40px; } .bp-t { font-size: 12.5px; } .bp-t td:not(:first-child) { white-space: normal; } }

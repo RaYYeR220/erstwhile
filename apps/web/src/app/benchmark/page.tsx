@@ -1,0 +1,98 @@
+import { CALIBRATIONS, groupLikelihoodRatio } from '@erstwhile/engine';
+import site from '@/data/site.json';
+import '@/components/landing/landing.css';
+import './benchmark.css';
+
+export const metadata = { title: 'Benchmark · Erstwhile' };
+
+type Rate = { hit: number; n: number };
+type Headline = { test: { altered: number; original: number }; ours: { tpr: Rate; fpr: Rate }; metadataBaseline: { tpr: Rate; fpr: Rate }; vlmBaseline: { tpr: Rate; fpr: Rate }; originalsRecovered: Rate; byVariant: Record<string, { n: number; ours: Rate; recovered: Rate; medianLog10Lr: number | null }> };
+const f = (r?: Rate) => (r && r.n ? `${r.hit} / ${r.n}` : '–');
+const p = (r?: Rate) => (r && r.n ? `${((100 * r.hit) / r.n).toFixed(1)}%` : '');
+
+const VARIANTS: [string, string][] = [
+  ['T1', 'Content edited and saved over the original (incremental update)'],
+  ['T2', 'White box painted over a figure, new figure typed on top, saved over'],
+  ['T3', 'White box and retype, then re-saved in full by an online editor'],
+  ['T4', 'Typewriter comment annotation placed over a figure'],
+  ['T5', 'Figure retyped in a different or unembedded font'],
+  ['T6', 'Content edited after a digital signature'],
+  ['T7', 'Edited at the source and printed again to a fresh PDF'],
+  ['B1', 'Genuine · a form field filled in afterwards'],
+  ['B2', 'Genuine · reviewer highlight and note'],
+  ['B3', 'Genuine · countersigned'],
+  ['B4', 'Genuine · re-saved by an optimiser (linearised)'],
+  ['B5', 'Genuine · metadata title changed'],
+  ['B6', 'Genuine · re-saved by an online tool, content unchanged'],
+  ['none', 'Genuine · untouched'],
+];
+
+export default function Benchmark() {
+  const L = site.layout as Headline | null;
+  const M = site.model as Headline | null;
+  return (
+    <div className="lp bench-page">
+      <header className="bp-nav"><a href="/" className="bp-brand">Erstwhile</a><nav><a href="/app">Workbench</a><a href="/verify">Verify a report</a><a href="https://github.com/RaYYeR220/erstwhile">Source</a></nav></header>
+      <main className="bp">
+        <h1>Benchmark</h1>
+        <p className="bp-lede">{site.corpus.documents} documents of five kinds, generated with known labels: {site.corpus.altered} altered with {site.corpus.techniques} techniques, {site.corpus.original} genuine, of which most carry a benign later update. Detector groups were calibrated on one half; every figure below is from the other half, which the calibration never saw. Every number on this page is read from the evaluation output.</p>
+
+        {L && (
+          <>
+            <h2>Against simple alternatives</h2>
+            <table className="bp-t">
+              <thead><tr><th></th><th>Altered flagged</th><th></th><th>Genuine flagged</th><th></th><th>Original recovered</th></tr></thead>
+              <tbody>
+                <tr className="us"><td>Erstwhile, fully offline</td><td>{f(L.ours.tpr)}</td><td>{p(L.ours.tpr)}</td><td>{f(L.ours.fpr)}</td><td>{p(L.ours.fpr)}</td><td>{f(L.originalsRecovered)}</td></tr>
+                {M && <tr className="us"><td>Erstwhile, model transcribes the ledger</td><td>{f(M.ours.tpr)}</td><td>{p(M.ours.tpr)}</td><td>{f(M.ours.fpr)}</td><td>{p(M.ours.fpr)}</td><td>{f(M.originalsRecovered)}</td></tr>}
+                {L.vlmBaseline.tpr.n > 0 && <tr><td>Frontier vision model shown page 1 and asked</td><td>{f(L.vlmBaseline.tpr)}</td><td>{p(L.vlmBaseline.tpr)}</td><td>{f(L.vlmBaseline.fpr)}</td><td>{p(L.vlmBaseline.fpr)}</td><td>–</td></tr>}
+                <tr><td>“Modified date or producer differs”</td><td>{f(L.metadataBaseline.tpr)}</td><td>{p(L.metadataBaseline.tpr)}</td><td>{f(L.metadataBaseline.fpr)}</td><td>{p(L.metadataBaseline.fpr)}</td><td>–</td></tr>
+              </tbody>
+            </table>
+            <p className="bp-note">Flagged means the likelihood ratio favours alteration and exceeds 10 (ENFSI “moderate support” or stronger). Recovered means the exact original string of the altered field was read back out of the file.</p>
+
+            <h2>By technique</h2>
+            <table className="bp-t">
+              <thead><tr><th>Document</th><th>n</th><th>Flagged, offline</th>{M && <th>Flagged, with model ledger</th>}<th>Recovered</th><th>Median log₁₀ LR</th></tr></thead>
+              <tbody>
+                {VARIANTS.map(([k, label]) => {
+                  const v = L.byVariant[k];
+                  if (!v) return null;
+                  return (
+                    <tr key={k} className={k.startsWith('T') ? '' : 'gen'}>
+                      <td>{label}</td><td>{v.n}</td><td>{f(v.ours)}</td>{M && <td>{f(M.byVariant[k]?.ours)}</td>}<td>{k.startsWith('T') ? f(v.recovered) : '–'}</td><td>{v.medianLog10Lr ?? '–'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </>
+        )}
+
+        <h2>How the evidence is weighed</h2>
+        <p className="bp-p">Each group of detectors reports one outcome, fired or silent. Its likelihood ratio is the probability of that outcome among altered documents divided by its probability among genuine ones, measured on the calibration half with +½ smoothing. Groups are multiplied as independent lines of evidence, the product is capped at 10⁶ in either direction, and it is stated on the ENFSI verbal scale: 1–10 weak, 10–100 moderate, 100–1,000 moderately strong, 1,000–10,000 strong, 10,000–1,000,000 very strong.</p>
+        {(['layout', 'model'] as const).map((mode) => (
+          <div key={mode}>
+            <h3 className="bp-h3">{mode === 'layout' ? 'Calibration, offline' : 'Calibration, with a model-read ledger'} <code>{CALIBRATIONS[mode].version}</code></h3>
+            <table className="bp-t">
+              <thead><tr><th>Group</th><th>Fired on altered</th><th>Fired on genuine</th><th>LR when fired</th><th>LR when silent</th></tr></thead>
+              <tbody>
+                {CALIBRATIONS[mode].groups.map((g) => (
+                  <tr key={g.id}><td>{g.id.replace('-', ' ')}</td><td>{g.tp} / {g.tp + g.fn}</td><td>{g.fp} / {g.fp + g.tn}</td><td>{groupLikelihoodRatio(g, true).toPrecision(3)}</td><td>{groupLikelihoodRatio(g, false).toPrecision(3)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+
+        <h2>Limits of this benchmark</h2>
+        <ul className="bp-ul">
+          <li>The documents are generated. Real issuers, real editors and real forgers vary more; real-world rates of each trace will differ from these.</li>
+          <li>Detector groups are treated as independent, which they are not entirely; the cap at 10⁶ bounds how far that can push a conclusion.</li>
+          <li>A document edited at its source and printed again carries no edit history. Only the arithmetic and date checks can catch it, and only when the edit breaks a sum.</li>
+          <li>The corpus generator, the labels and the scripts that produced every figure are in the repository (<code>corpus/</code>, <code>eval/</code>).</li>
+        </ul>
+      </main>
+    </div>
+  );
+}

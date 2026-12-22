@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: 'Erstwhile · see what the document said before',
   description:
     'A forensic workbench for questioned PDFs. Erstwhile recovers the earlier revisions hidden inside a file, runs twelve independent detectors, weighs the evidence on the ENFSI verbal scale and exports a sealed, court-ready report.',
-  metadataBase: new URL(process.env.ERSTWHILE_PUBLIC_ORIGIN ?? 'https://erstwhile.vercel.app'),
+  metadataBase: new URL(process.env.ERSTWHILE_PUBLIC_ORIGIN ?? 'https://erstwhile-pdf.vercel.app'),
   openGraph: { title: 'Erstwhile', description: 'It said 32,000.00 before. Recover the earlier revision hidden inside an edited PDF.', type: 'website' },
 };
 
