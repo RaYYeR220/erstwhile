@@ -25,14 +25,14 @@ async function apiKey(): Promise<string> {
 
 if (import.meta.url === `file:///${process.argv[1]!.replace(/\\/g, '/')}` || process.argv[1]!.endsWith('extract.ts')) {
   await mkdir(CACHE, { recursive: true });
-  const provider = adaptionProvider(await apiKey(), ADAPTION_EXTRACT_MODEL, undefined, 120_000);
+  const provider = adaptionProvider(await apiKey(), ADAPTION_EXTRACT_MODEL, undefined, 120_000, 7);
   const limit = Number(process.argv[2] ?? Infinity);
   const labels = (await loadLabels()).slice(0, limit);
   let done = 0, cached = 0, failed = 0, tokensMs = 0;
   const audits: CallAudit[] = [];
   const queue = [...labels];
   const started = Date.now();
-  await Promise.all(Array.from({ length: 6 }, async () => {
+  await Promise.all(Array.from({ length: Number(process.env.CONCURRENCY ?? 2) }, async () => {
     for (let l = queue.shift(); l; l = queue.shift()) {
       const bytes = new Uint8Array(await readFile(CORPUS_DIR + l.file));
       const sha = await sha256Hex(bytes);

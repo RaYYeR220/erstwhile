@@ -35,6 +35,8 @@ export class ProviderError extends Error {
   constructor(
     message: string,
     readonly status?: number,
+    /** Set when the call may be retried after this delay. */
+    readonly retryAfterMs?: number,
   ) {
     super(message);
   }
@@ -49,10 +51,13 @@ export function openAiCompatible(opts: {
   model: string;
   apiKey?: string;
   timeoutMs?: number;
+  /** Total attempts; rate-limit and server errors back off exponentially (honouring Retry-After). */
+  attempts?: number;
   fetchImpl?: typeof fetch;
 }): Provider {
   const doFetch = opts.fetchImpl ?? fetch;
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const attempts = Math.max(1, opts.attempts ?? 2);
   return {
     id: opts.id,
     model: opts.model,
@@ -66,7 +71,10 @@ export function openAiCompatible(opts: {
       };
       const payload = JSON.stringify(body);
       let lastErr: unknown;
-      for (let attempt = 0; attempt < 2; attempt++) {
+      for (let attempt = 0; attempt < attempts; attempt++) {
+        if (attempt > 0 && lastErr instanceof ProviderError && lastErr.retryAfterMs !== undefined) {
+          await new Promise((r) => setTimeout(r, lastErr instanceof ProviderError ? lastErr.retryAfterMs : 0));
+        }
         const started = Date.now();
         try {
           const res = await doFetch(`${opts.baseUrl.replace(/\/$/, '')}/chat/completions`, {
@@ -77,7 +85,9 @@ export function openAiCompatible(opts: {
           });
           if (!res.ok) {
             const retryable = res.status === 429 || res.status >= 500;
-            lastErr = new ProviderError(`Model endpoint returned ${res.status}`, res.status);
+            const header = Number(res.headers.get('retry-after'));
+            const backoff = Number.isFinite(header) && header > 0 ? header * 1000 : Math.min(30_000, 1500 * 2 ** attempt);
+            lastErr = new ProviderError(`Model endpoint returned ${res.status}`, res.status, retryable ? backoff : undefined);
             if (retryable) continue;
             throw lastErr;
           }
@@ -110,8 +120,8 @@ export const ADAPTION_MODEL = 'gemma-4-31b-it';
 /** Ledger transcription: the mixture-of-experts model is about three times faster at equal accuracy. */
 export const ADAPTION_EXTRACT_MODEL = 'gemma-4-26b-a4b-it';
 
-export function adaptionProvider(apiKey: string, model = ADAPTION_MODEL, fetchImpl?: typeof fetch, timeoutMs?: number): Provider {
-  return openAiCompatible({ id: 'adaption', baseUrl: ADAPTION_BASE_URL, model, apiKey, ...(fetchImpl ? { fetchImpl } : {}), ...(timeoutMs ? { timeoutMs } : {}) });
+export function adaptionProvider(apiKey: string, model = ADAPTION_MODEL, fetchImpl?: typeof fetch, timeoutMs?: number, attempts?: number): Provider {
+  return openAiCompatible({ id: 'adaption', baseUrl: ADAPTION_BASE_URL, model, apiKey, ...(fetchImpl ? { fetchImpl } : {}), ...(timeoutMs ? { timeoutMs } : {}), ...(attempts ? { attempts } : {}) });
 }
 
 export function labProvider(baseUrl: string, model = 'erstwhile-lab', apiKey?: string, fetchImpl?: typeof fetch): Provider {

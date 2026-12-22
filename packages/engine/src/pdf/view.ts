@@ -27,6 +27,8 @@ export interface RenderedPage {
   height: number;
   scale: number;
   view: Box;
+  /** pdf.js viewport transform: user space → pixels (accounts for /Rotate and the MediaBox origin). */
+  transform: [number, number, number, number, number, number];
   data: Uint8ClampedArray;
 }
 
@@ -43,7 +45,7 @@ interface PdfjsPage {
   view: number[];
   getOperatorList(opts?: object): Promise<{ fnArray: number[]; argsArray: unknown[] }>;
   getAnnotations(opts?: object): Promise<Record<string, unknown>[]>;
-  getViewport(opts: { scale: number }): { width: number; height: number };
+  getViewport(opts: { scale: number }): { width: number; height: number; transform: number[] };
   render(opts: object): { promise: Promise<void> };
   commonObjs: { get(key: string): unknown; has?(key: string): boolean };
   cleanup?(): void;
@@ -166,7 +168,7 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfView> {
       const annotationMode = opts.annotations === false ? pdfjs.AnnotationMode.DISABLE : pdfjs.AnnotationMode.ENABLE;
       await page.render({ canvas, canvasContext: ctx, viewport, annotationMode }).promise;
       const img = ctx.getImageData(0, 0, width, height);
-      return { width, height, scale, view: page.view.slice(0, 4) as Box, data: img.data };
+      return { width, height, scale, view: page.view.slice(0, 4) as Box, transform: viewport.transform.slice(0, 6) as RenderedPage['transform'], data: img.data };
     },
     async destroy() {
       await task.destroy();

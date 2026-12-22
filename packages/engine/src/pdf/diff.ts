@@ -1,4 +1,5 @@
 import type { Box } from './matrix';
+import { pixelsToBox } from './raster';
 import type { RenderedPage } from './view';
 
 export interface PixelDiff {
@@ -69,9 +70,7 @@ export function pixelDiff(a: RenderedPage, b: RenderedPage, threshold = 32, cell
     const py0 = r0 * cell;
     const px1 = Math.min(width, (c1 + 1) * cell);
     const py1 = Math.min(height, (r1 + 1) * cell);
-    const s = a.scale;
-    const [vx0, , , vy1] = a.view;
-    boxes.push([vx0 + px0 / s, vy1 - py1 / s, vx0 + px1 / s, vy1 - py0 / s]);
+    boxes.push(pixelsToBox(a, [px0, py0, px1, py1]));
   }
   return { count, boxes };
 }

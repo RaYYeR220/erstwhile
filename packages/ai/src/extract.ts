@@ -101,7 +101,7 @@ export async function extractLedger(lines: LayoutLine[], provider: Provider): Pr
       { role: 'user', content: `Document text layer:\n${text}` },
     ],
     schema: { name: 'ledger', schema: LEDGER_SCHEMA as unknown as Record<string, unknown> },
-    maxTokens: 6000,
+    maxTokens: 12000,
   });
   const raw = JSON.parse(res.content) as RawLedger;
   return { ledger: toLedger(raw), audit: res.audit, truncated };
