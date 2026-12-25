@@ -1,6 +1,6 @@
 # Reviewing Erstwhile in five minutes
 
-Everything below runs in a browser with no account, no key and no install. The live site is **https://erstwhile-pdf.vercel.app**.
+Everything below runs in a browser with no account, no key and no install. The live site is **https://erstwhile-pdf.vercel.app**; the 3:35 walkthrough video is at **https://youtu.be/3quy0ja5CP4**.
 
 ## 1. The idea, on the landing page (30 seconds)
 

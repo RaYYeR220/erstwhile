@@ -1,6 +1,6 @@
 # Erstwhile
 
-**[Open the workbench](https://erstwhile-pdf.vercel.app/app)** · [Verify a report](https://erstwhile-pdf.vercel.app/verify) · [Benchmark](https://erstwhile-pdf.vercel.app/benchmark) · [Review in five minutes](JUDGES.md) · [What each claim rests on](CLAIMS.md)
+**[Open the workbench](https://erstwhile-pdf.vercel.app/app)** · [Demo video (3:35)](https://youtu.be/3quy0ja5CP4) · [Verify a report](https://erstwhile-pdf.vercel.app/verify) · [Benchmark](https://erstwhile-pdf.vercel.app/benchmark) · [Review in five minutes](JUDGES.md) · [What each claim rests on](CLAIMS.md)
 
 <!-- headline:start -->
 > **105 of 120 edited documents caught, 0 false alarms on 179 genuine ones, and the original figure read back out of the file in 103 cases**, offline, on the held-out half of a labelled corpus. The usual shortcut, "the modified date or producer changed", flags 179 of the same 179 genuine documents, and a frontier vision model shown the page catches 11 of 120 edits while accusing 36 genuine ones.
